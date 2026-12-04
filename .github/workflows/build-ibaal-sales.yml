@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v2.1 Liquid Glass (Ubuntu)
+name: Build iBaaL Sales v2.1 Liquid Glass (Final)
 
 on:
   push:
@@ -1090,8 +1090,14 @@ jobs:
           echo "Using SDK: $SDK_PATH"
           clang -target arm64-apple-ios15.0 \
             -isysroot "$SDK_PATH" \
+            -F"$SDK_PATH/System/Library/Frameworks" \
+            -L"$SDK_PATH/usr/lib" \
             -fuse-ld=lld \
             -fobjc-arc \
+            -Wl,-platform_version,ios,15.0.0,15.0.0 \
+            -Wl,-undefined,dynamic_lookup \
+            -lobjc \
+            -lSystem \
             -framework UIKit \
             -framework Foundation \
             -framework WebKit \
