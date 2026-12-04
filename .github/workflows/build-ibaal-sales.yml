@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v2.9 Seamless StatusBar (Ubuntu)
+name: Build iBaaL Sales v3.0 Fix Garansi & Arsip Info (Ubuntu)
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           cd ~/ios-toolchain
           git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
 
-      - name: Generate Native iOS Wrapper & Liquid Glass UI v2.9
+      - name: Generate Native iOS Wrapper & Liquid Glass UI v3.0
         run: |
           mkdir -p src build/Payload/iBaaLSales.app
 
@@ -97,7 +97,7 @@ jobs:
                       sv.backgroundColor = [UIColor clearColor];
                       SEL setAdjSel = NSSelectorFromString(@"setContentInsetAdjustmentBehavior:");
                       if ([sv respondsToSelector:setAdjSel]) {
-                          ((void (*)(id, SEL, NSInteger))objc_msgSend)(sv, setAdjSel, 2); // Never: edge-to-edge seamless canvas
+                          ((void (*)(id, SEL, NSInteger))objc_msgSend)(sv, setAdjSel, 2);
                       }
                   }
 
@@ -266,7 +266,6 @@ jobs:
               color: var(--text);
             }
 
-            /* Gradasi full edge-to-edge dari y=0 (belakang jam & Dynamic Island) sampai bawah */
             .ambient-bg {
               position: fixed;
               inset: 0;
@@ -278,7 +277,6 @@ jobs:
                           #06080e;
             }
 
-            /* App Shell terkunci penuh 1 layar agar scroll tidak pernah menembus status bar */
             .app-shell {
               position: relative;
               z-index: 1;
@@ -415,7 +413,6 @@ jobs:
             .pill-purple { background: linear-gradient(145deg, #ddd6fe, #a78bfa); color: #1e1b4b; border-color: rgba(255,255,255,0.65); }
             .pill-ghost { background: var(--glass-pill); color: var(--text); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 
-            /* Capsule Kloter Row dengan Tombol Panah Collapse Besar & Presisi di Tengah */
             .kloter-capsule {
               border-radius: 999px;
               padding: 9px 12px;
@@ -477,7 +474,6 @@ jobs:
               border-radius: 999px;
             }
 
-            /* Compact Buyer Card */
             .buyer-card {
               border-radius: 18px;
               padding: 10px 12px;
@@ -560,7 +556,6 @@ jobs:
               flex-shrink: 0;
             }
 
-            /* 4-Tab Grid: Kloter / Manual / IMEI / Arsip */
             .tabs-grid {
               display: grid;
               grid-template-columns: repeat(4, 1fr);
@@ -587,7 +582,6 @@ jobs:
               border-color: #ffffff;
             }
 
-            /* Modal Anti-Horizontal Scroll & Compact 1 Halaman */
             .modal-backdrop {
               position: fixed;
               inset: 0;
@@ -1016,15 +1010,53 @@ jobs:
 
           function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
+          /* Parse tanggal secara aman tanpa pergeseran zona waktu */
+          function parseSafeDate(val) {
+            if (!val) return new Date();
+            if (val instanceof Date) return new Date(val.getTime());
+            const str = String(val).trim();
+            // Format YYYY-MM-DDTHH:mm atau YYYY-MM-DD HH:mm
+            const m = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+            if (m) {
+              return new Date(
+                parseInt(m[1], 10),
+                parseInt(m[2], 10) - 1,
+                parseInt(m[3], 10),
+                parseInt(m[4], 10),
+                parseInt(m[5], 10),
+                parseInt(m[6] || '0', 10),
+                0
+              );
+            }
+            const d = new Date(str);
+            return isNaN(d.getTime()) ? new Date() : d;
+          }
+
+          function addMonthsExact(dateObj, months) {
+            const y = dateObj.getFullYear();
+            const m = dateObj.getMonth() + months;
+            const day = dateObj.getDate();
+            const h = dateObj.getHours();
+            const min = dateObj.getMinutes();
+            const sec = dateObj.getSeconds();
+
+            // Hari terakhir di bulan target agar tanggal seperti 31 tidak melompat ke bulan berikutnya
+            const lastDayOfTargetMonth = new Date(y, m + 1, 0).getDate();
+            const safeDay = Math.min(day, lastDayOfTargetMonth);
+            return new Date(y, m, safeDay, h, min, sec, 0);
+          }
+
           function getWarrantyDates(sale) {
-            const months = parseInt(sale.warrantyMonths || 0);
-            const start = new Date(sale.purchaseDate);
-            const appleEnd = new Date(start);
-            appleEnd.setFullYear(appleEnd.getFullYear() + 1);
-            if (!months) return { start, end: null, appleEnd, diffMs: 0 };
-            const end = new Date(start);
-            end.setDate(end.getDate() + (months * 30));
-            return { start, end, appleEnd, diffMs: end.getTime() - Date.now() };
+            const months = parseInt(sale.warrantyMonths, 10);
+            const resolvedMonths = isNaN(months) ? 3 : months;
+            const start = parseSafeDate(sale.purchaseDate);
+            const appleEnd = addMonthsExact(start, 12);
+            if (!resolvedMonths) {
+              return { start, end: null, appleEnd, diffMs: 0 };
+            }
+            const end = addMonthsExact(start, resolvedMonths);
+            const diffMs = end.getTime() - Date.now();
+            return { start, end, appleEnd, diffMs };
           }
 
           function formatShortDate(d) {
@@ -1094,8 +1126,10 @@ jobs:
               document.getElementById('isPaid').value = String(s.isPaid);
               document.getElementById('udidOrImei').value = s.udidOrImei || '';
               document.getElementById('deviceModel').value = s.deviceModel || '';
-              document.getElementById('purchaseDate').value = s.purchaseDate.slice(0, 16);
-              document.getElementById('warrantyMonths').value = String(s.warrantyMonths);
+              const dObj = parseSafeDate(s.purchaseDate);
+              const localIso = new Date(dObj.getTime() - (dObj.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+              document.getElementById('purchaseDate').value = localIso;
+              document.getElementById('warrantyMonths').value = String(s.warrantyMonths ?? 3);
               delBtn.style.display = 'block';
             } else {
               document.getElementById('saleModalTitle').textContent = 'Tambah Penjualan';
@@ -1142,9 +1176,10 @@ jobs:
               isPaid: document.getElementById('isPaid').value === 'true',
               udidOrImei: document.getElementById('udidOrImei').value.trim(),
               deviceModel: document.getElementById('deviceModel').value.trim(),
-              purchaseDate: document.getElementById('purchaseDate').value || new Date().toISOString(),
-              warrantyMonths: parseInt(document.getElementById('warrantyMonths').value) || 0
+              purchaseDate: document.getElementById('purchaseDate').value || new Date().toISOString().slice(0, 16),
+              warrantyMonths: parseInt(document.getElementById('warrantyMonths').value, 10)
             };
+            if (isNaN(record.warrantyMonths)) record.warrantyMonths = 3;
 
             const idx = state.sales.findIndex(x => x.id === id);
             if (idx >= 0) state.sales[idx] = record;
@@ -1282,30 +1317,14 @@ jobs:
             return !!(k && k.closed);
           }
 
-          function renderBuyerCard(s, forceArchiveView = false) {
-            const archived = forceArchiveView || isSaleArchived(s);
+          /* Tampilkan info garansi iBaaL & Cert Apple di semua kartu termasuk Arsip & Laba */
+          function renderBuyerCard(s) {
             const kName = s.category === 'kloter' ? (state.kloters.find(k => k.id === s.kloterId)?.title || 'Kloter') : s.category.toUpperCase();
             const hasContact = !!(s.contactValue && s.contactValue.trim());
             const pillCls = !hasContact ? 'none' : (s.contactPlatform === 'Telegram' ? 'tg' : (s.contactPlatform === 'Discord' ? 'dc' : 'wa'));
             const w = getWarrantyDates(s);
             const activeW = s.warrantyMonths > 0 && w.diffMs > 0;
             const countdownStr = s.warrantyMonths > 0 ? formatCountdownText(w.diffMs) : 'Tanpa Garansi';
-
-            const footerHtml = archived
-              ? `<div class="row-between" style="font-size:10px;border-top:1px solid rgba(255,255,255,0.08);padding-top:5px;">
-                   <span style="color:var(--muted);">Daftar: ${formatShortDate(w.start)}</span>
-                   <span style="color:var(--green);">Arsip Selesai ✅</span>
-                 </div>`
-              : `<div class="row-between" style="font-size:10px;border-top:1px solid rgba(255,255,255,0.08);padding-top:5px;">
-                   <div>
-                     <div style="color:${activeW ? 'var(--green)' : '#ef4444'};">${activeW ? '🟢 ' : '🔴 '}${countdownStr}</div>
-                     <div style="color:var(--muted);margin-top:1px;">Daftar: ${formatShortDate(w.start)}</div>
-                   </div>
-                   <div style="text-align:right;">
-                     <div style="color:var(--orange);">${w.end ? 'Garansi: ' + formatShortDate(w.end) : ''}</div>
-                     <div style="color:var(--cyan);margin-top:1px;">Cert Apple: ${formatShortDate(w.appleEnd)}</div>
-                   </div>
-                 </div>`;
 
             return `<div class="buyer-card liquid-glass">
               <div class="row-between">
@@ -1337,7 +1356,16 @@ jobs:
 
               ${s.deviceModel ? `<div style="font-size:11px;color:var(--muted);margin-bottom:5px;">📱 ${s.deviceModel}</div>` : ''}
 
-              ${footerHtml}
+              <div class="row-between" style="font-size:10px;border-top:1px solid rgba(255,255,255,0.08);padding-top:5px;">
+                <div>
+                  <div style="color:${activeW ? 'var(--green)' : '#ef4444'};">${activeW ? '🟢 ' : '🔴 '}${countdownStr}</div>
+                  <div style="color:var(--muted);margin-top:1px;">Daftar: ${formatShortDate(w.start)}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="color:var(--orange);">${w.end ? 'Garansi iBaaL: ' + formatShortDate(w.end) : ''}</div>
+                  <div style="color:var(--cyan);margin-top:1px;">Cert Apple: ${formatShortDate(w.appleEnd)}</div>
+                </div>
+              </div>
             </div>`;
           }
 
@@ -1364,16 +1392,28 @@ jobs:
               const profit = omset - (k.modal || 0) - (k.fee || 0);
               const isCollapsed = !!state.collapsedReportKloters[k.id];
 
-              const memberHtml = members.length ? members.map(m => `
-                <div class="row-between" style="background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:12px;margin-top:6px;border:1px solid rgba(255,255,255,0.1);" onclick="closeModal('reportModal');openSaleModal('${m.id}')">
-                  <div>
-                    <strong>${m.buyerName}</strong> ${m.originNote ? `<span style="color:var(--yellow);font-size:11.5px;">(${m.originNote})</span>` : ''}
+              const memberHtml = members.length ? members.map(m => {
+                const mw = getWarrantyDates(m);
+                const mActive = m.warrantyMonths > 0 && mw.diffMs > 0;
+                const mCountdown = m.warrantyMonths > 0 ? formatCountdownText(mw.diffMs) : 'Tanpa Garansi';
+                return `
+                <div style="background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:12px;margin-top:6px;border:1px solid rgba(255,255,255,0.1);" onclick="closeModal('reportModal');openSaleModal('${m.id}')">
+                  <div class="row-between">
+                    <div>
+                      <strong>${m.buyerName}</strong> ${m.originNote ? `<span style="color:var(--yellow);font-size:11.5px;">(${m.originNote})</span>` : ''}
+                    </div>
+                    <div style="text-align:right;">
+                      <div style="font-size:12px;">${formatIDR(m.priceTotal)}</div>
+                      <div style="font-size:10px;color:${m.isPaid ? 'var(--green)' : 'var(--orange)'};">${m.isPaid ? 'Lunas ✅' : 'Cicilan ⏳'}</div>
+                    </div>
                   </div>
-                  <div style="text-align:right;">
-                    <div style="font-size:12px;">${formatIDR(m.priceTotal)}</div>
-                    <div style="font-size:10px;color:${m.isPaid ? 'var(--green)' : 'var(--orange)'};">${m.isPaid ? 'Lunas ✅' : 'Cicilan ⏳'}</div>
+                  <div class="row-between" style="font-size:9.5px;margin-top:5px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.07);">
+                    <span style="color:${mActive ? 'var(--green)' : '#ef4444'};">${mActive ? '🟢 ' : '🔴 '}${mCountdown}</span>
+                    <span style="color:var(--orange);">Garansi iBaaL: ${mw.end ? formatShortDate(mw.end) : '-'}</span>
+                    <span style="color:var(--cyan);">Cert Apple: ${formatShortDate(mw.appleEnd)}</span>
                   </div>
-                </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Belum ada pembeli</div>';
+                </div>`;
+              }).join('') : '<div style="font-size:12px;color:var(--muted);">Belum ada pembeli</div>';
 
               return `<div class="buyer-card liquid-glass">
                 <div class="row-between" style="cursor:pointer;" onclick="toggleReportKloter('${k.id}')">
@@ -1476,7 +1516,8 @@ jobs:
                   }
                   const isTS = (item.sourceType || '').toLowerCase().includes('trollstore');
                   const appleEpochMs = Date.UTC(2001, 0, 1) + ((item.tanggalDaftar || 0) * 1000);
-                  const isoDate = new Date(appleEpochMs).toISOString().slice(0, 16);
+                  const dObj = new Date(appleEpochMs);
+                  const localIso = new Date(dObj.getTime() - (dObj.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
                   return {
                     id: item.id || ('s_' + Math.random()),
                     category: isTS ? 'trollstore' : 'kloter',
@@ -1490,7 +1531,7 @@ jobs:
                     isPaid: (item.telahDibayar || 0) >= (item.hargaJual || 120000),
                     udidOrImei: item.udid || '',
                     deviceModel: (item.catatan || '').trim(),
-                    purchaseDate: isoDate,
+                    purchaseDate: localIso,
                     warrantyMonths: Math.max(1, Math.round((item.durasiHari || 90) / 30))
                   };
                 });
@@ -1583,7 +1624,7 @@ jobs:
                           <span style="color:var(--green);">Laba: ${formatIDR(profit)}</span>
                         </div>
                       </div>
-                      ${members.length ? members.map(m => renderBuyerCard(m, false)).join('') : '<div style="text-align:center;font-size:12px;color:var(--muted);padding:10px;">Belum ada pelanggan di kloter ini.</div>'}
+                      ${members.length ? members.map(m => renderBuyerCard(m)).join('') : '<div style="text-align:center;font-size:12px;color:var(--muted);padding:10px;">Belum ada pelanggan di kloter ini.</div>'}
                     </div>
                   ` : ''}
                 `;
@@ -1616,7 +1657,7 @@ jobs:
                   </div>
                   ${isExpanded ? `
                     <div class="kloter-sub-panel">
-                      ${members.map(m => renderBuyerCard(m, true)).join('')}
+                      ${members.map(m => renderBuyerCard(m)).join('')}
                     </div>
                   ` : ''}
                 `;
@@ -1637,7 +1678,7 @@ jobs:
               container.innerHTML = `<div class="buyer-card liquid-glass" style="text-align:center;padding:22px 12px;color:var(--muted);font-size:12px;">Tidak ada data ditemukan.</div>`;
               return;
             }
-            container.innerHTML = filtered.map(s => renderBuyerCard(s, isSaleArchived(s))).join('');
+            container.innerHTML = filtered.map(s => renderBuyerCard(s)).join('');
           }
 
           loadState();
@@ -1703,9 +1744,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>12</string>
+            <string>13</string>
             <key>CFBundleShortVersionString</key>
-            <string>2.9</string>
+            <string>3.0</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -1740,22 +1781,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v2.9-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v3.0-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v2.9-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v3.0-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v2.9-LiquidGlass
-          path: build/iBaaLSales-v2.9-LiquidGlass.ipa
+          name: iBaaLSales-v3.0-LiquidGlass
+          path: build/iBaaLSales-v3.0-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.9-${{ github.run_number }}
-          name: iBaaL Sales v2.9 Seamless StatusBar (Build #${{ github.run_number }})
-          body: "Build v2.9: Latar gradasi menyatu 100% sampai belakang status bar & Dynamic Island tanpa garis potong, header terkunci rapi di atas, dan area scroll dipisah dengan fade halus agar tidak pernah menembus jam/status bar."
-          files: build/iBaaLSales-v2.9-LiquidGlass.ipa
+          tag_name: v3.0-${{ github.run_number }}
+          name: iBaaL Sales v3.0 Fix Garansi & Arsip (Build #${{ github.run_number }})
+          body: "Build v3.0: Perbaikan hitung mundur garansi 3/5/12 bulan berbasis kalender lokal & bulan aman, serta penambahan informasi Garansi iBaaL & Cert Apple di tab Arsip dan modal Laba & Arsip."
+          files: build/iBaaLSales-v3.0-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
