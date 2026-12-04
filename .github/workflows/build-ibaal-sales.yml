@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v2.8 FitHeader (Ubuntu)
+name: Build iBaaL Sales v2.9 Seamless StatusBar (Ubuntu)
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           cd ~/ios-toolchain
           git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
 
-      - name: Generate Native iOS Wrapper & Liquid Glass UI v2.8
+      - name: Generate Native iOS Wrapper & Liquid Glass UI v2.9
         run: |
           mkdir -p src build/Payload/iBaaLSales.app
 
@@ -43,10 +43,20 @@ jobs:
               return [docs URLByAppendingPathComponent:@"iBaaLSales_AutoBackup.json"];
           }
 
+          - (void)applySafeAreaToWeb {
+              if (!self.webView) return;
+              UIEdgeInsets insets = self.view.safeAreaInsets;
+              CGFloat top = insets.top;
+              CGFloat bottom = insets.bottom;
+              NSString *js = [NSString stringWithFormat:@"if(window.applyNativeSafeArea){window.applyNativeSafeArea(%.1f, %.1f);}", top, bottom];
+              [self evalJS:js];
+          }
+
           - (void)viewDidLoad {
               [super viewDidLoad];
               self.edgesForExtendedLayout = UIRectEdgeAll;
               self.extendedLayoutIncludesOpaqueBars = YES;
+              self.automaticallyAdjustsScrollViewInsets = NO;
               self.view.backgroundColor = [UIColor colorWithRed:0.024 green:0.031 blue:0.055 alpha:1.0];
 
               dlopen("/System/Library/Frameworks/WebKit.framework/WebKit", RTLD_NOW);
@@ -65,6 +75,7 @@ jobs:
                           ((void (*)(id, SEL, id, NSString *))objc_msgSend)(ucc, addHandlerSel, self, @"autoSaveFile");
                           ((void (*)(id, SEL, id, NSString *))objc_msgSend)(ucc, addHandlerSel, self, @"exportJsonFile");
                           ((void (*)(id, SEL, id, NSString *))objc_msgSend)(ucc, addHandlerSel, self, @"pickJsonFile");
+                          ((void (*)(id, SEL, id, NSString *))objc_msgSend)(ucc, addHandlerSel, self, @"getSafeArea");
                       }
                   }
 
@@ -77,13 +88,16 @@ jobs:
 
                   UIScrollView *sv = [self.webView valueForKey:@"scrollView"];
                   if (sv) {
+                      sv.bounces = NO;
+                      sv.alwaysBounceVertical = NO;
                       sv.alwaysBounceHorizontal = NO;
                       sv.showsHorizontalScrollIndicator = NO;
+                      sv.showsVerticalScrollIndicator = NO;
                       sv.bouncesZoom = NO;
                       sv.backgroundColor = [UIColor clearColor];
                       SEL setAdjSel = NSSelectorFromString(@"setContentInsetAdjustmentBehavior:");
                       if ([sv respondsToSelector:setAdjSel]) {
-                          ((void (*)(id, SEL, NSInteger))objc_msgSend)(sv, setAdjSel, 0); // Automatic: 1x native safe area under Dynamic Island
+                          ((void (*)(id, SEL, NSInteger))objc_msgSend)(sv, setAdjSel, 2); // Never: edge-to-edge seamless canvas
                       }
                   }
 
@@ -106,6 +120,12 @@ jobs:
               if (self.webView) {
                   self.webView.frame = self.view.bounds;
               }
+              [self applySafeAreaToWeb];
+          }
+
+          - (void)viewSafeAreaInsetsDidChange {
+              [super viewSafeAreaInsetsDidChange];
+              [self applySafeAreaToWeb];
           }
 
           - (UIStatusBarStyle)preferredStatusBarStyle {
@@ -123,7 +143,9 @@ jobs:
               NSString *name = [message valueForKey:@"name"];
               id body = [message valueForKey:@"body"];
 
-              if ([name isEqualToString:@"copyText"] && [body isKindOfClass:[NSString class]]) {
+              if ([name isEqualToString:@"getSafeArea"]) {
+                  [self applySafeAreaToWeb];
+              } else if ([name isEqualToString:@"copyText"] && [body isKindOfClass:[NSString class]]) {
                   [UIPasteboard generalPasteboard].string = (NSString *)body;
               } else if ([name isEqualToString:@"openUrl"] && [body isKindOfClass:[NSString class]]) {
                   NSURL *url = [NSURL URLWithString:(NSString *)body];
@@ -200,12 +222,14 @@ jobs:
           <html lang="id">
           <head>
           <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
           <title>i B a a L CERT STORE</title>
           <style>
             /*__MALI_FONT__*/
 
             :root {
+              --sat: env(safe-area-inset-top, 48px);
+              --sab: env(safe-area-inset-bottom, 20px);
               --bg: #06080e;
               --glass-bg: linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 48%, rgba(255,255,255,0.08) 100%);
               --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.19) 0%, rgba(255,255,255,0.06) 100%);
@@ -234,31 +258,54 @@ jobs:
               margin: 0;
               padding: 0;
               width: 100%;
+              height: 100%;
               max-width: 100vw;
-              overflow-x: hidden !important;
-              overscroll-behavior-x: none;
-              background: transparent;
+              overflow: hidden !important;
+              overscroll-behavior: none;
+              background: var(--bg);
               color: var(--text);
             }
 
-            body {
-              padding: 6px 13px 34px 13px;
-              min-height: 100vh;
-            }
-
+            /* Gradasi full edge-to-edge dari y=0 (belakang jam & Dynamic Island) sampai bawah */
             .ambient-bg {
               position: fixed;
-              top: -120px;
-              left: 0;
-              right: 0;
-              bottom: -120px;
-              z-index: -1;
+              inset: 0;
+              z-index: 0;
               pointer-events: none;
-              background: radial-gradient(circle at 18% 14%, rgba(56,189,248,0.22), transparent 44%),
-                          radial-gradient(circle at 86% 26%, rgba(74,222,128,0.15), transparent 46%),
-                          radial-gradient(circle at 50% 82%, rgba(139,92,246,0.18), transparent 52%),
+              background: radial-gradient(circle at 18% 12%, rgba(56,189,248,0.22), transparent 46%),
+                          radial-gradient(circle at 86% 24%, rgba(74,222,128,0.15), transparent 48%),
+                          radial-gradient(circle at 50% 84%, rgba(139,92,246,0.18), transparent 52%),
                           #06080e;
             }
+
+            /* App Shell terkunci penuh 1 layar agar scroll tidak pernah menembus status bar */
+            .app-shell {
+              position: relative;
+              z-index: 1;
+              display: flex;
+              flex-direction: column;
+              width: 100%;
+              height: 100%;
+              overflow: hidden;
+            }
+
+            .top-zone {
+              flex-shrink: 0;
+              padding: calc(var(--sat) + 2px) 13px 8px 13px;
+              z-index: 20;
+            }
+
+            .scroll-area {
+              flex: 1;
+              min-height: 0;
+              overflow-y: auto;
+              overflow-x: hidden !important;
+              -webkit-overflow-scrolling: touch;
+              padding: 4px 13px calc(var(--sab) + 24px) 13px;
+              -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 10px, #000 100%);
+              mask-image: linear-gradient(to bottom, transparent 0px, #000 10px, #000 100%);
+            }
+            .scroll-area::-webkit-scrollbar { display: none; }
 
             .liquid-glass {
               background: var(--glass-bg);
@@ -279,11 +326,7 @@ jobs:
               align-items: center;
               justify-content: space-between;
               padding: 8px 11px;
-              margin-bottom: 10px;
               border-radius: 999px;
-              position: sticky;
-              top: 4px;
-              z-index: 30;
             }
             .brand {
               text-align: center;
@@ -562,15 +605,16 @@ jobs:
             .modal {
               width: 100%;
               max-width: 100vw;
-              max-height: 94vh;
+              max-height: calc(100vh - var(--sat) - 10px);
               overflow-y: auto;
               overflow-x: hidden !important;
+              -webkit-overflow-scrolling: touch;
               background: linear-gradient(180deg, rgba(26,33,48,0.95) 0%, rgba(13,17,26,0.98) 100%);
               backdrop-filter: blur(34px) saturate(200%);
               -webkit-backdrop-filter: blur(34px) saturate(200%);
               border-top-left-radius: 26px;
               border-top-right-radius: 26px;
-              padding: 14px 14px 24px 14px;
+              padding: 14px 14px calc(var(--sab) + 20px) 14px;
               border-top: 1px solid var(--rim-top);
             }
             .field { margin-bottom: 8px; width: 100%; }
@@ -600,7 +644,7 @@ jobs:
             }
             .toast {
               position: fixed;
-              bottom: 24px;
+              bottom: calc(var(--sab) + 20px);
               left: 50%;
               transform: translateX(-50%);
               background: linear-gradient(145deg, #e0f2fe, #5ce1e6);
@@ -619,53 +663,59 @@ jobs:
 
           <div class="ambient-bg"></div>
 
-          <div class="header liquid-glass">
-            <button class="glass-circle" onclick="openMenuModal()" aria-label="Menu">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="5" cy="12" r="2.2"></circle>
-                <circle cx="12" cy="12" r="2.2"></circle>
-                <circle cx="19" cy="12" r="2.2"></circle>
-              </svg>
-            </button>
-            <div class="brand">
-              <h1>i B a a L  C E R T  S T O R E</h1>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="glass-circle" id="eyeBtn" onclick="toggleHide()">👁️</button>
-              <button class="glass-circle accent" onclick="openSaleModal()">+</button>
-            </div>
-          </div>
-
-          <input class="search-box liquid-glass" id="searchInput" placeholder="Cari nama, UDID, Manual, IMEI..." oninput="render()">
-
-          <div class="summary-card liquid-glass">
-            <div class="row-between">
-              <div>
-                <div style="font-size:10px;color:var(--muted);letter-spacing:0.5px;">LABA BERSIH AKTIF</div>
-                <div class="profit-big" id="totalProfitText">Rp0</div>
+          <div class="app-shell">
+            <div class="top-zone">
+              <div class="header liquid-glass">
+                <button class="glass-circle" onclick="openMenuModal()" aria-label="Menu">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="5" cy="12" r="2.2"></circle>
+                    <circle cx="12" cy="12" r="2.2"></circle>
+                    <circle cx="19" cy="12" r="2.2"></circle>
+                  </svg>
+                </button>
+                <div class="brand">
+                  <h1>i B a a L  C E R T  S T O R E</h1>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="glass-circle" id="eyeBtn" onclick="toggleHide()">👁️</button>
+                  <button class="glass-circle accent" onclick="openSaleModal()">+</button>
+                </div>
               </div>
-              <button class="pill-btn pill-green" onclick="openReportModal()">📊 Laba & Arsip</button>
             </div>
-            <div class="divider"></div>
-            <div class="row-between">
-              <div style="font-size:11px;color:var(--muted);">Total Omset Aktif</div>
-              <div style="font-size:15px;color:var(--cyan);" id="totalOmsetText">Rp0</div>
+
+            <div class="scroll-area" id="scrollArea">
+              <input class="search-box liquid-glass" id="searchInput" placeholder="Cari nama, UDID, Manual, IMEI..." oninput="render()">
+
+              <div class="summary-card liquid-glass">
+                <div class="row-between">
+                  <div>
+                    <div style="font-size:10px;color:var(--muted);letter-spacing:0.5px;">LABA BERSIH AKTIF</div>
+                    <div class="profit-big" id="totalProfitText">Rp0</div>
+                  </div>
+                  <button class="pill-btn pill-green" onclick="openReportModal()">📊 Laba & Arsip</button>
+                </div>
+                <div class="divider"></div>
+                <div class="row-between">
+                  <div style="font-size:11px;color:var(--muted);">Total Omset Aktif</div>
+                  <div style="font-size:15px;color:var(--cyan);" id="totalOmsetText">Rp0</div>
+                </div>
+              </div>
+
+              <div class="tabs-grid">
+                <button class="tab active" data-tab="aktif" onclick="setTab('aktif')">Kloter</button>
+                <button class="tab" data-tab="manual" onclick="setTab('manual')">Manual</button>
+                <button class="tab" data-tab="imei" onclick="setTab('imei')">IMEI</button>
+                <button class="tab" data-tab="arsip" onclick="setTab('arsip')">Arsip</button>
+              </div>
+
+              <div class="row-between" style="margin-bottom:8px;padding:0 2px;">
+                <span style="font-size:11px;color:var(--cyan);" id="sectionHeaderTitle">DAFTAR KLOTER AKTIF</span>
+                <button class="pill-btn pill-ghost" style="color:var(--cyan);" onclick="openKloterModal()">+ Kloter Baru</button>
+              </div>
+
+              <div id="mainContainer"></div>
             </div>
           </div>
-
-          <div class="tabs-grid">
-            <button class="tab active" data-tab="aktif" onclick="setTab('aktif')">Kloter</button>
-            <button class="tab" data-tab="manual" onclick="setTab('manual')">Manual</button>
-            <button class="tab" data-tab="imei" onclick="setTab('imei')">IMEI</button>
-            <button class="tab" data-tab="arsip" onclick="setTab('arsip')">Arsip</button>
-          </div>
-
-          <div class="row-between" style="margin-bottom:8px;padding:0 2px;">
-            <span style="font-size:11px;color:var(--cyan);" id="sectionHeaderTitle">DAFTAR KLOTER AKTIF</span>
-            <button class="pill-btn pill-ghost" style="color:var(--cyan);" onclick="openKloterModal()">+ Kloter Baru</button>
-          </div>
-
-          <div id="mainContainer"></div>
 
           <!-- Modal Tambah/Edit Penjualan -->
           <div class="modal-backdrop" id="saleModal">
@@ -857,6 +907,15 @@ jobs:
           const STORAGE_KEY = 'ibaal_sales_store_v2';
           const CHEVRON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
 
+          window.applyNativeSafeArea = function(top, bottom) {
+            if (typeof top === 'number' && top >= 0) {
+              document.documentElement.style.setProperty('--sat', top + 'px');
+            }
+            if (typeof bottom === 'number' && bottom >= 0) {
+              document.documentElement.style.setProperty('--sab', bottom + 'px');
+            }
+          };
+
           let state = {
             hide: false,
             tab: 'aktif',
@@ -897,6 +956,7 @@ jobs:
             } else {
               syncAutoBackupFile();
             }
+            postNative('getSafeArea', '1');
           }
 
           function saveState() {
@@ -1222,7 +1282,6 @@ jobs:
             return !!(k && k.closed);
           }
 
-          /* Render Kartu Pelanggan: Arsip TIDAK tampilkan countdown garansi / tanggal garansi / cert Apple */
           function renderBuyerCard(s, forceArchiveView = false) {
             const archived = forceArchiveView || isSaleArchived(s);
             const kName = s.category === 'kloter' ? (state.kloters.find(k => k.id === s.kloterId)?.title || 'Kloter') : s.category.toUpperCase();
@@ -1644,9 +1703,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>11</string>
+            <string>12</string>
             <key>CFBundleShortVersionString</key>
-            <string>2.8</string>
+            <string>2.9</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -1681,22 +1740,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v2.8-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v2.9-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v2.8-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v2.9-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v2.8-LiquidGlass
-          path: build/iBaaLSales-v2.8-LiquidGlass.ipa
+          name: iBaaLSales-v2.9-LiquidGlass
+          path: build/iBaaLSales-v2.9-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.8-${{ github.run_number }}
-          name: iBaaL Sales v2.8 FitHeader (Build #${{ github.run_number }})
-          body: "Build v2.8: Perbaikan jarak aman atas agar header rapat tepat di bawah Dynamic Island tanpa ruang kosong dobel, plus ikon menu SVG bersih."
-          files: build/iBaaLSales-v2.8-LiquidGlass.ipa
+          tag_name: v2.9-${{ github.run_number }}
+          name: iBaaL Sales v2.9 Seamless StatusBar (Build #${{ github.run_number }})
+          body: "Build v2.9: Latar gradasi menyatu 100% sampai belakang status bar & Dynamic Island tanpa garis potong, header terkunci rapi di atas, dan area scroll dipisah dengan fade halus agar tidak pernah menembus jam/status bar."
+          files: build/iBaaLSales-v2.9-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
