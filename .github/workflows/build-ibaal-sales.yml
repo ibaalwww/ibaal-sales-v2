@@ -1,0 +1,1706 @@
+name: Build iBaaL Sales v2.0 IPA
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build_ipa:
+    runs-on: macos-15
+    steps:
+      - name: Setup Xcode
+        run: |
+          XCODE_PATH=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode_15*.app 2>/dev/null | tail -n 1)
+          if [ -n "$XCODE_PATH" ]; then
+            sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Project & Swift Source
+        run: |
+          mkdir -p AppSource
+
+          cat << 'EOF' > project.yml
+          name: iBaaLSales
+          options:
+            bundleIdPrefix: com.ibaal
+            deploymentTarget:
+              iOS: "16.0"
+
+          targets:
+            iBaaLSales:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - path: AppSource
+              settings:
+                base:
+                  PRODUCT_NAME: "iBaaLSales"
+                  PRODUCT_BUNDLE_IDENTIFIER: "com.ibaal.certstore.sales"
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  SWIFT_VERSION: "5.9"
+                  CODE_SIGNING_REQUIRED: "NO"
+                  CODE_SIGN_IDENTITY: ""
+                  CODE_SIGNING_ALLOWED: "NO"
+                  GENERATE_INFOPLIST_FILE: "YES"
+                  CURRENT_PROJECT_VERSION: "2"
+                  MARKETING_VERSION: "2.0"
+                  INFOPLIST_KEY_CFBundleDisplayName: "iBaaL Sales"
+                  INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+                  INFOPLIST_KEY_UIUserInterfaceStyle: "Dark"
+          EOF
+
+          cat << 'EOF' > AppSource/App.swift
+          import SwiftUI
+          import UniformTypeIdentifiers
+
+          // MARK: - Models
+          enum SaleCategory: String, Codable, CaseIterable, Identifiable {
+              case kloter = "Kloter"
+              case manual = "Manual / Eceran"
+              case trollstore = "TrollStore"
+              case imei = "Penjualan IMEI"
+              var id: String { rawValue }
+          }
+
+          enum ContactPlatform: String, Codable, CaseIterable, Identifiable {
+              case whatsapp = "WhatsApp"
+              case telegram = "Telegram"
+              case discord = "Discord"
+              var id: String { rawValue }
+          }
+
+          enum WarrantyPlan: Int, Codable, CaseIterable, Identifiable {
+              case none = 0
+              case threeMonths = 3
+              case fiveMonths = 5
+              case twelveMonths = 12
+
+              var id: Int { rawValue }
+              var title: String {
+                  switch self {
+                  case .none: return "Tanpa Garansi"
+                  case .threeMonths: return "3 Bulan (Reguler)"
+                  case .fiveMonths: return "5 Bulan (Plus)"
+                  case .twelveMonths: return "12 Bulan (1 Tahun)"
+                  }
+              }
+              var shortLabel: String {
+                  switch self {
+                  case .none: return "No Garansi"
+                  case .threeMonths: return "3 Bln"
+                  case .fiveMonths: return "5 Bln"
+                  case .twelveMonths: return "1 Tahun"
+                  }
+              }
+          }
+
+          struct KloterBatch: Identifiable, Codable, Hashable {
+              var id: UUID = UUID()
+              var number: Int
+              var customTitle: String
+              var maxSlots: Int
+              var modalCost: Double
+              var adminFee: Double
+              var isClosed: Bool
+              var createdAt: Date = Date()
+
+              var displayName: String {
+                  let trimmed = customTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                  return trimmed.isEmpty ? "KLOTER #\(number)" : trimmed
+              }
+          }
+
+          struct SaleRecord: Identifiable, Codable, Hashable {
+              var id: UUID = UUID()
+              var category: SaleCategory
+              var kloterId: UUID?
+              var buyerName: String
+              var originNote: String
+              var contactValue: String
+              var contactPlatform: ContactPlatform
+              var priceTotal: Double
+              var itemModalCost: Double
+              var isPaid: Bool
+              var udidOrImei: String
+              var deviceModel: String
+              var certZipFileName: String
+              var certZipBase64: String
+              var certPassword: String
+              var purchaseDate: Date
+              var warrantyPlan: WarrantyPlan
+
+              var warrantyEndDate: Date? {
+                  guard warrantyPlan.rawValue > 0 else { return nil }
+                  return Calendar.current.date(byAdding: .month, value: warrantyPlan.rawValue, to: purchaseDate)
+              }
+
+              var remainingWarrantyDays: Int {
+                  guard let end = warrantyEndDate else { return 0 }
+                  let startOfToday = Calendar.current.startOfDay(for: Date())
+                  let startOfEnd = Calendar.current.startOfDay(for: end)
+                  return Calendar.current.dateComponents([.day], from: startOfToday, to: startOfEnd).day ?? 0
+              }
+
+              var isOneYearActive: Bool {
+                  warrantyPlan == .twelveMonths && remainingWarrantyDays > 0
+              }
+          }
+
+          struct StoreBackupPayload: Codable {
+              var kloters: [KloterBatch]
+              var sales: [SaleRecord]
+              var defaultReceiptFooter: String
+          }
+
+          // MARK: - Helpers
+          enum StoreHelper {
+              static func formatIDR(_ value: Double, hidden: Bool = false) -> String {
+                  if hidden { return "Rp ••••••" }
+                  let formatter = NumberFormatter()
+                  formatter.numberStyle = .decimal
+                  formatter.groupingSeparator = "."
+                  formatter.maximumFractionDigits = 0
+                  let num = formatter.string(from: NSNumber(value: value)) ?? "0"
+                  return "Rp\(num)"
+              }
+
+              static func detectContactPlatform(_ raw: String) -> ContactPlatform {
+                  let s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                  if s.hasPrefix("@") || s.contains("t.me/") || s.contains("tele") {
+                      return .telegram
+                  }
+                  if s.contains("#") || (!s.hasPrefix("+") && s.rangeOfCharacter(from: .letters) != nil && !s.contains("wa.me")) {
+                      return .discord
+                  }
+                  return .whatsapp
+              }
+
+              static func detectDeviceFromUDID(_ input: String) -> String {
+                  let clean = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+                  if clean.isEmpty { return "" }
+
+                  // Format Apple Silicon / Modern UDID (8 digit chip ID + '-' + 16 digit ECID)
+                  if clean.hasPrefix("00008020-") { return "iPhone XS / XS Max / XR" }
+                  if clean.hasPrefix("00008030-") { return "iPhone 11 Series" }
+                  if clean.hasPrefix("00008101-") { return "iPhone 12 Series" }
+                  if clean.hasPrefix("00008110-") { return "iPhone 13 Series" }
+                  if clean.hasPrefix("00008120-") { return "iPhone 14 Pro / 15 Series" }
+                  if clean.hasPrefix("00008130-") { return "iPhone 15 Pro / 15 Pro Max" }
+                  if clean.hasPrefix("00008140-") { return "iPhone 16 / 16 Pro Series" }
+                  if clean.hasPrefix("00008150-") { return "iPhone 17 Series" }
+                  if clean.hasPrefix("00008027-") || clean.hasPrefix("00008103-") || clean.hasPrefix("00008112-") || clean.hasPrefix("00008132-") {
+                      return "iPad Pro / Air (M-Series)"
+                  }
+                  if clean.count == 40 && clean.allSatisfy({ $0.isHexDigit }) {
+                      return "iPhone Legacy (8 / X / Lawas)"
+                  }
+                  if clean.count == 15 && clean.allSatisfy({ $0.isNumber }) {
+                      return "Device IMEI (15 Digit)"
+                  }
+                  return "iOS Device (Custom UDID)"
+              }
+
+              static func generateReceipt(for sale: SaleRecord, kloterName: String?, footerText: String, isDiscord: Bool) -> String {
+                  let df = DateFormatter()
+                  df.dateFormat = "dd MMM yyyy HH:mm"
+                  df.locale = Locale(identifier: "id_ID")
+
+                  let expStr: String
+                  if let end = sale.warrantyEndDate {
+                      let dOnly = DateFormatter()
+                      dOnly.dateFormat = "dd MMM yyyy"
+                      dOnly.locale = Locale(identifier: "id_ID")
+                      expStr = "\(dOnly.string(from: end)) (Sisa \(max(0, sale.remainingWarrantyDays)) hari)"
+                  } else {
+                      expStr = "Tanpa Garansi"
+                  }
+
+                  let paketLabel = sale.category == .kloter ? (kloterName ?? "Kloter Cert") : sale.category.rawValue
+                  let statusBayar = sale.isPaid ? "LUNAS ✅" : "BELUM LUNAS / CICILAN ⏳"
+                  let bold = isDiscord ? "**" : "*"
+
+                  return """
+                  \(bold)i B a a L  C E R T  S T O R E\(bold)
+                  ━━━━━━━━━━━━━━━━━━━━
+                  • \(bold)Pembeli:\(bold) \(sale.buyerName)\(sale.originNote.isEmpty ? "" : " (\(sale.originNote))")
+                  • \(bold)Paket:\(bold) \(paketLabel)
+                  • \(bold)Device:\(bold) \(sale.deviceModel.isEmpty ? "-" : sale.deviceModel)
+                  • \(bold)UDID/IMEI:\(bold) `\(sale.udidOrImei)`
+                  • \(bold)Password ZIP:\(bold) `\(sale.certPassword)`
+                  • \(bold)Total Bayar:\(bold) \(formatIDR(sale.priceTotal)) (\(statusBayar))
+                  • \(bold)Tanggal Beli:\(bold) \(df.string(from: sale.purchaseDate)) WIB
+                  • \(bold)Garansi:\(bold) \(sale.warrantyPlan.shortLabel) → s/d \(expStr)
+                  ━━━━━━━━━━━━━━━━━━━━
+                  \(footerText)
+                  """
+              }
+          }
+
+          // MARK: - Data Store
+          @MainActor
+          final class SalesStore: ObservableObject {
+              @Published var kloters: [KloterBatch] = []
+              @Published var sales: [SaleRecord] = []
+              @Published var hideAmounts: Bool = false
+              @Published var defaultReceiptFooter: String = "Terima kasih telah order di i B a a L CERT STORE! Simpan nota ini sebagai bukti klaim garansi resmi."
+
+              private let saveURL: URL
+
+              init() {
+                  let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                  self.saveURL = docs.appendingPathComponent("ibaal_sales_v2.json")
+                  load()
+                  if kloters.isEmpty {
+                      let initial = KloterBatch(number: 1, customTitle: "KLOTER #1", maxSlots: 5, modalCost: 0, adminFee: 0, isClosed: false)
+                      kloters.append(initial)
+                      save()
+                  }
+              }
+
+              func load() {
+                  guard let data = try? Data(contentsOf: saveURL),
+                        let decoded = try? JSONDecoder().decode(StoreBackupPayload.self, from: data) else { return }
+                  self.kloters = decoded.kloters
+                  self.sales = decoded.sales
+                  if !decoded.defaultReceiptFooter.isEmpty {
+                      self.defaultReceiptFooter = decoded.defaultReceiptFooter
+                  }
+              }
+
+              func save() {
+                  let payload = StoreBackupPayload(kloters: kloters, sales: sales, defaultReceiptFooter: defaultReceiptFooter)
+                  if let data = try? JSONEncoder().encode(payload) {
+                      try? data.write(to: saveURL, options: .atomic)
+                  }
+              }
+
+              func salesInKloter(_ kloterId: UUID) -> [SaleRecord] {
+                  sales.filter { $0.category == .kloter && $0.kloterId == kloterId }
+                      .sorted { $0.purchaseDate > $1.purchaseDate }
+              }
+
+              func kloterOmset(_ kloter: KloterBatch) -> Double {
+                  salesInKloter(kloter.id).reduce(0) { $0 + $1.priceTotal }
+              }
+
+              func kloterNetProfit(_ kloter: KloterBatch) -> Double {
+                  kloterOmset(kloter) - kloter.modalCost - kloter.adminFee
+              }
+
+              var totalAllOmset: Double {
+                  sales.reduce(0) { $0 + $1.priceTotal }
+              }
+
+              var totalAllNetProfit: Double {
+                  let kloterProfits = kloters.reduce(0) { $0 + kloterNetProfit($1) }
+                  let nonKloterProfits = sales.filter { $0.category != .kloter }
+                      .reduce(0) { $0 + ($1.priceTotal - $1.itemModalCost) }
+                  return kloterProfits + nonKloterProfits
+              }
+
+              var activeOneYearCerts: [SaleRecord] {
+                  sales.filter { $0.isOneYearActive }.sorted { $0.remainingWarrantyDays < $1.remainingWarrantyDays }
+              }
+
+              func addKloter(title: String, maxSlots: Int, modal: Double, fee: Double) {
+                  let nextNum = (kloters.map { $0.number }.max() ?? 0) + 1
+                  let batch = KloterBatch(
+                      number: nextNum,
+                      customTitle: title.isEmpty ? "KLOTER #\(nextNum)" : title,
+                      maxSlots: max(1, maxSlots),
+                      modalCost: modal,
+                      adminFee: fee,
+                      isClosed: false
+                  )
+                  kloters.insert(batch, at: 0)
+                  save()
+              }
+
+              func upsertSale(_ record: SaleRecord) {
+                  if let idx = sales.firstIndex(where: { $0.id == record.id }) {
+                      sales[idx] = record
+                  } else {
+                      sales.insert(record, at: 0)
+                  }
+                  // Auto tutup kloter jika slot terpenuhi
+                  if record.category == .kloter, let kid = record.kloterId,
+                     let kIdx = kloters.firstIndex(where: { $0.id == kid }) {
+                      let count = salesInKloter(kid).count
+                      if count >= kloters[kIdx].maxSlots {
+                          kloters[kIdx].isClosed = true
+                      }
+                  }
+                  save()
+              }
+
+              func deleteSale(_ id: UUID) {
+                  sales.removeAll { $0.id == id }
+                  save()
+              }
+
+              func deleteKloter(_ id: UUID) {
+                  kloters.removeAll { $0.id == id }
+                  sales.removeAll { $0.kloterId == id }
+                  save()
+              }
+
+              func exportJSONString() -> String {
+                  let payload = StoreBackupPayload(kloters: kloters, sales: sales, defaultReceiptFooter: defaultReceiptFooter)
+                  let encoder = JSONEncoder()
+                  encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                  guard let data = try? encoder.encode(payload),
+                        let str = String(data: data, encoding: .utf8) else { return "" }
+                  return str
+              }
+
+              func importJSONString(_ raw: String) -> Bool {
+                  guard let data = raw.data(using: .utf8),
+                        let decoded = try? JSONDecoder().decode(StoreBackupPayload.self, from: data) else {
+                      return false
+                  }
+                  self.kloters = decoded.kloters
+                  self.sales = decoded.sales
+                  self.defaultReceiptFooter = decoded.defaultReceiptFooter
+                  save()
+                  return true
+              }
+          }
+
+          // MARK: - App Entry
+          @main
+          struct iBaaLSalesApp: App {
+              @StateObject private var store = SalesStore()
+
+              var body: some Scene {
+                  WindowGroup {
+                      MainDashboardView()
+                          .environmentObject(store)
+                          .preferredColorScheme(.dark)
+                  }
+              }
+          }
+
+          // MARK: - Main Dashboard (Simpel & Fast Scroll)
+          enum MainFilterTab: String, CaseIterable, Identifiable {
+              case semua = "Semua"
+              case aktif = "Kloter Aktif"
+              case cert1Thn = "Cert 1 Thn"
+              case manualTroll = "Manual/TS"
+              case imei = "IMEI"
+              var id: String { rawValue }
+          }
+
+          struct MainDashboardView: View {
+              @EnvironmentObject var store: SalesStore
+              @Environment(\.openURL) var openURL
+
+              @State private var searchText = ""
+              @State private var selectedTab: MainFilterTab = .semua
+              @State private var editingSale: SaleRecord? = nil
+              @State private var showNewSaleSheet = false
+              @State private var newSaleDefaultCategory: SaleCategory = .kloter
+              @State private var newSaleDefaultKloterId: UUID? = nil
+
+              @State private var showNewKloterSheet = false
+              @State private var editingKloter: KloterBatch? = nil
+              @State private var showArchiveSheet = false
+              @State private var showBackupSheet = false
+              @State private var receiptPreviewSale: SaleRecord? = nil
+              @State private var toastText: String = ""
+
+              var activeKloters: [KloterBatch] {
+                  store.kloters.filter { !$0.isClosed }.sorted { $0.number > $1.number }
+              }
+
+              var closedKloters: [KloterBatch] {
+                  store.kloters.filter { $0.isClosed }.sorted { $0.number > $1.number }
+              }
+
+              var filteredSales: [SaleRecord] {
+                  let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                  return store.sales.filter { item in
+                      let matchTab: Bool
+                      switch selectedTab {
+                      case .semua: matchTab = true
+                      case .aktif:
+                          if item.category != .kloter { matchTab = false }
+                          else if let kid = item.kloterId, let k = store.kloters.first(where: { $0.id == kid }) {
+                              matchTab = !k.isClosed
+                          } else { matchTab = false }
+                      case .cert1Thn: matchTab = item.isOneYearActive
+                      case .manualTroll: matchTab = (item.category == .manual || item.category == .trollstore)
+                      case .imei: matchTab = (item.category == .imei)
+                      }
+
+                      if !matchTab { return false }
+                      if q.isEmpty { return true }
+                      return item.buyerName.lowercased().contains(q)
+                          || item.originNote.lowercased().contains(q)
+                          || item.udidOrImei.lowercased().contains(q)
+                          || item.deviceModel.lowercased().contains(q)
+                          || item.contactValue.lowercased().contains(q)
+                          || item.category.rawValue.lowercased().contains(q)
+                  }
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      ZStack(alignment: .bottom) {
+                          Color(red: 0.05, green: 0.06, blue: 0.08).ignoresSafeArea()
+
+                          ScrollView(.vertical, showsIndicators: false) {
+                              LazyVStack(spacing: 14) {
+                                  // Top Header
+                                  headerBar
+
+                                  // Search Bar
+                                  HStack(spacing: 8) {
+                                      Image(systemName: "magnifyingglass")
+                                          .foregroundColor(.gray)
+                                      TextField("Cari nama, negara, UDID, IMEI, TrollStore...", text: $searchText)
+                                          .textInputAutocapitalization(.never)
+                                          .autocorrectionDisabled()
+                                      if !searchText.isEmpty {
+                                          Button { searchText = "" } label: {
+                                              Image(systemName: "xmark.circle.fill")
+                                                  .foregroundColor(.gray)
+                                          }
+                                      }
+                                  }
+                                  .padding(11)
+                                  .background(Color.white.opacity(0.07))
+                                  .cornerRadius(12)
+
+                                  // Ringkasan Laba & Cert 1 Tahun Aktif
+                                  summaryProfitCard
+
+                                  // Menu Kloter Aktif (Custom Slot & Modal)
+                                  kloterSection
+
+                                  // Filter Tabs Cepat
+                                  ScrollView(.horizontal, showsIndicators: false) {
+                                      HStack(spacing: 8) {
+                                          ForEach(MainFilterTab.allCases) { tab in
+                                              Button {
+                                                  withAnimation(.easeInOut(duration: 0.15)) {
+                                                      selectedTab = tab
+                                                  }
+                                              } label: {
+                                                  HStack(spacing: 5) {
+                                                      Text(tab.rawValue)
+                                                      if tab == .cert1Thn {
+                                                          Text("\(store.activeOneYearCerts.count)")
+                                                              .font(.caption2.bold())
+                                                              .padding(.horizontal, 6)
+                                                              .padding(.vertical, 2)
+                                                              .background(Color.cyan.opacity(0.25))
+                                                              .cornerRadius(6)
+                                                      }
+                                                  }
+                                                  .font(.system(size: 13, weight: .semibold))
+                                                  .foregroundColor(selectedTab == tab ? .black : .white)
+                                                  .padding(.horizontal, 14)
+                                                  .padding(.vertical, 8)
+                                                  .background(selectedTab == tab ? Color.cyan : Color.white.opacity(0.08))
+                                                  .cornerRadius(20)
+                                              }
+                                          }
+                                      }
+                                  }
+
+                                  // Daftar Pembeli (Fast Scroll)
+                                  HStack {
+                                      Text("DAFTAR TRANSAKSI")
+                                          .font(.caption.bold())
+                                          .foregroundColor(.gray)
+                                      Spacer()
+                                      Text("\(filteredSales.count) data")
+                                          .font(.caption.bold())
+                                          .foregroundColor(.cyan)
+                                  }
+                                  .padding(.top, 4)
+
+                                  if filteredSales.isEmpty {
+                                      VStack(spacing: 8) {
+                                          Image(systemName: "tray")
+                                              .font(.largeTitle)
+                                              .foregroundColor(.gray)
+                                          Text("Belum ada data penjualan di filter ini")
+                                              .font(.subheadline)
+                                              .foregroundColor(.gray)
+                                      }
+                                      .frame(maxWidth: .infinity)
+                                      .padding(.vertical, 36)
+                                  } else {
+                                      ForEach(filteredSales) { sale in
+                                          SaleRowCard(
+                                              sale: sale,
+                                              kloterName: store.kloters.first(where: { $0.id == sale.kloterId })?.displayName,
+                                              hideAmounts: store.hideAmounts,
+                                              onTapEdit: { editingSale = sale },
+                                              onTapContact: { openContact(sale) },
+                                              onTapReceipt: { receiptPreviewSale = sale },
+                                              onCopyUDID: {
+                                                  UIPasteboard.general.string = sale.udidOrImei
+                                                  showToast("UDID/IMEI disalin!")
+                                              }
+                                          )
+                                      }
+                                  }
+                              }
+                              .padding(.horizontal, 14)
+                              .padding(.top, 8)
+                              .padding(.bottom, 90)
+                          }
+
+                          if !toastText.isEmpty {
+                              Text(toastText)
+                                  .font(.caption.bold())
+                                  .foregroundColor(.black)
+                                  .padding(.horizontal, 16)
+                                  .padding(.vertical, 9)
+                                  .background(Color.cyan)
+                                  .cornerRadius(20)
+                                  .padding(.bottom, 24)
+                                  .transition(.move(edge: .bottom).combined(with: .opacity))
+                          }
+                      }
+                      .sheet(isPresented: $showNewSaleSheet) {
+                          SaleEditorSheet(
+                              existingSale: nil,
+                              defaultCategory: newSaleDefaultCategory,
+                              defaultKloterId: newSaleDefaultKloterId ?? activeKloters.first?.id
+                          )
+                      }
+                      .sheet(item: $editingSale) { sale in
+                          SaleEditorSheet(
+                              existingSale: sale,
+                              defaultCategory: sale.category,
+                              defaultKloterId: sale.kloterId
+                          )
+                      }
+                      .sheet(isPresented: $showNewKloterSheet) {
+                          KloterEditorSheet(existingKloter: nil)
+                      }
+                      .sheet(item: $editingKloter) { kloter in
+                          KloterEditorSheet(existingKloter: kloter)
+                      }
+                      .sheet(isPresented: $showArchiveSheet) {
+                          KloterProfitReportSheet()
+                      }
+                      .sheet(isPresented: $showBackupSheet) {
+                          BackupSettingsSheet()
+                      }
+                      .sheet(item: $receiptPreviewSale) { sale in
+                          ReceiptPreviewSheet(
+                              sale: sale,
+                              kloterName: store.kloters.first(where: { $0.id == sale.kloterId })?.displayName
+                          )
+                      }
+                  }
+              }
+
+              private var headerBar: some View {
+                  HStack {
+                      Menu {
+                          Button {
+                              showArchiveSheet = true
+                          } label: {
+                              Label("Laporan Laba & Arsip Kloter", systemImage: "chart.bar.doc.horizontal")
+                          }
+                          Button {
+                              showNewKloterSheet = true
+                          } label: {
+                              Label("Buat Kloter Custom Baru", systemImage: "folder.badge.plus")
+                          }
+                          Divider()
+                          Button {
+                              newSaleDefaultCategory = .imei
+                              showNewSaleSheet = true
+                          } label: {
+                              Label("Input Penjualan IMEI", systemImage: "iphone.radiowaves.left.and.right")
+                          }
+                          Button {
+                              newSaleDefaultCategory = .manual
+                              showNewSaleSheet = true
+                          } label: {
+                              Label("Input Manual / Eceran", systemImage: "person.badge.plus")
+                          }
+                          Button {
+                              newSaleDefaultCategory = .trollstore
+                              showNewSaleSheet = true
+                          } label: {
+                              Label("Input TrollStore Method", systemImage: "hammer.fill")
+                          }
+                          Divider()
+                          Button {
+                              showBackupSheet = true
+                          } label: {
+                              Label("Backup / Restore & Teks Nota", systemImage: "externaldrive.badge.icloud")
+                          }
+                      } label: {
+                          Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                              .font(.system(size: 28))
+                              .foregroundColor(.cyan)
+                      }
+
+                      Spacer()
+
+                      VStack(spacing: 1) {
+                          Text("i B a a L  C E R T  S T O R E")
+                              .font(.system(size: 15, weight: .black))
+                              .tracking(1.2)
+                          Text("v2.0 • Fast Sales & Kloter Manager")
+                              .font(.system(size: 10, weight: .medium))
+                              .foregroundColor(.gray)
+                      }
+
+                      Spacer()
+
+                      // Tombol Hide / Unhide Mata
+                      Button {
+                          withAnimation { store.hideAmounts.toggle() }
+                      } label: {
+                          Image(systemName: store.hideAmounts ? "eye.slash.fill" : "eye.fill")
+                              .font(.system(size: 16, weight: .bold))
+                              .foregroundColor(store.hideAmounts ? .orange : .white)
+                              .frame(width: 34, height: 34)
+                              .background(Color.white.opacity(0.1))
+                              .clipShape(Circle())
+                      }
+
+                      // Tombol Tambah Penjualan (+)
+                      Button {
+                          newSaleDefaultCategory = .kloter
+                          newSaleDefaultKloterId = activeKloters.first?.id
+                          showNewSaleSheet = true
+                      } label: {
+                          Image(systemName: "plus")
+                              .font(.system(size: 17, weight: .bold))
+                              .foregroundColor(.black)
+                              .frame(width: 34, height: 34)
+                              .background(Color.cyan)
+                              .clipShape(Circle())
+                      }
+                  }
+              }
+
+              private var summaryProfitCard: some View {
+                  VStack(spacing: 12) {
+                      HStack {
+                          VStack(alignment: .leading, spacing: 4) {
+                              Text("TOTAL LABA BERSIH SEMUA")
+                                  .font(.system(size: 10.5, weight: .bold))
+                                  .foregroundColor(.gray)
+                              Text(StoreHelper.formatIDR(store.totalAllNetProfit, hidden: store.hideAmounts))
+                                  .font(.system(size: 26, weight: .black, design: .rounded))
+                                  .foregroundColor(.green)
+                          }
+                          Spacer()
+                          Button {
+                              showArchiveSheet = true
+                          } label: {
+                              HStack(spacing: 4) {
+                                  Image(systemName: "chart.pie.fill")
+                                  Text("Laba Kloter")
+                              }
+                              .font(.caption.bold())
+                              .foregroundColor(.black)
+                              .padding(.horizontal, 11)
+                              .padding(.vertical, 7)
+                              .background(Color.green)
+                              .cornerRadius(10)
+                          }
+                      }
+
+                      Divider().background(Color.white.opacity(0.1))
+
+                      HStack {
+                          VStack(alignment: .leading, spacing: 2) {
+                              Text("Total Omset Kotor")
+                                  .font(.caption2)
+                                  .foregroundColor(.gray)
+                              Text(StoreHelper.formatIDR(store.totalAllOmset, hidden: store.hideAmounts))
+                                  .font(.subheadline.bold())
+                                  .foregroundColor(.cyan)
+                          }
+                          Spacer()
+                          Button {
+                              selectedTab = .cert1Thn
+                          } label: {
+                              HStack(spacing: 6) {
+                                  Image(systemName: "checkmark.seal.fill")
+                                      .foregroundColor(.yellow)
+                                  VStack(alignment: .trailing, spacing: 1) {
+                                      Text("Cert 1 Tahun Aktif")
+                                          .font(.caption2)
+                                          .foregroundColor(.gray)
+                                      Text("\(store.activeOneYearCerts.count) Pembeli Aktif")
+                                          .font(.subheadline.bold())
+                                          .foregroundColor(.yellow)
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  .padding(14)
+                  .background(
+                      RoundedRectangle(cornerRadius: 16)
+                          .fill(Color.white.opacity(0.06))
+                          .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.cyan.opacity(0.25), lineWidth: 1))
+                  )
+              }
+
+              private var kloterSection: some View {
+                  VStack(alignment: .leading, spacing: 8) {
+                      HStack {
+                          Text("KLOTER AKTIF (\(activeKloters.count))")
+                              .font(.caption.bold())
+                              .foregroundColor(.cyan)
+                          Spacer()
+                          Button {
+                              showNewKloterSheet = true
+                          } label: {
+                              Label("Kloter Baru", systemImage: "plus.circle.fill")
+                                  .font(.caption.bold())
+                                  .foregroundColor(.cyan)
+                          }
+                      }
+
+                      if activeKloters.isEmpty {
+                          Button {
+                              showNewKloterSheet = true
+                          } label: {
+                              HStack {
+                                  Image(systemName: "plus.square.dashed")
+                                  Text("Semua kloter selesai — Ketuk untuk buat Kloter Custom baru")
+                              }
+                              .font(.caption.bold())
+                              .foregroundColor(.cyan)
+                              .frame(maxWidth: .infinity)
+                              .padding(14)
+                              .background(Color.white.opacity(0.05))
+                              .cornerRadius(12)
+                          }
+                      } else {
+                          ForEach(activeKloters) { kloter in
+                              let members = store.salesInKloter(kloter.id)
+                              let omset = store.kloterOmset(kloter)
+                              let profit = store.kloterNetProfit(kloter)
+                              let progress = min(1.0, Double(members.count) / Double(max(1, kloter.maxSlots)))
+
+                              VStack(alignment: .leading, spacing: 8) {
+                                  HStack {
+                                      Text(kloter.displayName)
+                                          .font(.headline.bold())
+                                          .foregroundColor(.white)
+                                      Text("\(members.count)/\(kloter.maxSlots) Slot")
+                                          .font(.caption.bold())
+                                          .foregroundColor(.cyan)
+                                          .padding(.horizontal, 8)
+                                          .padding(.vertical, 3)
+                                          .background(Color.cyan.opacity(0.18))
+                                          .cornerRadius(8)
+                                      Spacer()
+                                      Button {
+                                          editingKloter = kloter
+                                      } label: {
+                                          Image(systemName: "slider.horizontal.3")
+                                              .foregroundColor(.gray)
+                                              .padding(6)
+                                      }
+                                      Button {
+                                          newSaleDefaultCategory = .kloter
+                                          newSaleDefaultKloterId = kloter.id
+                                          showNewSaleSheet = true
+                                      } label: {
+                                          Text("+ Slot")
+                                              .font(.caption.bold())
+                                              .foregroundColor(.black)
+                                              .padding(.horizontal, 10)
+                                              .padding(.vertical, 5)
+                                              .background(Color.cyan)
+                                              .cornerRadius(8)
+                                      }
+                                  }
+
+                                  ProgressView(value: progress)
+                                      .tint(.cyan)
+
+                                  HStack {
+                                      Text("Modal: \(StoreHelper.formatIDR(kloter.modalCost + kloter.adminFee, hidden: store.hideAmounts))")
+                                          .font(.caption2)
+                                          .foregroundColor(.orange)
+                                      Spacer()
+                                      Text("Omset: \(StoreHelper.formatIDR(omset, hidden: store.hideAmounts))")
+                                          .font(.caption2)
+                                          .foregroundColor(.gray)
+                                      Spacer()
+                                      Text("Laba: \(StoreHelper.formatIDR(profit, hidden: store.hideAmounts))")
+                                          .font(.caption.bold())
+                                          .foregroundColor(profit >= 0 ? .green : .red)
+                                  }
+                              }
+                              .padding(12)
+                              .background(Color.white.opacity(0.06))
+                              .cornerRadius(14)
+                          }
+                      }
+                  }
+              }
+
+              private func openContact(_ sale: SaleRecord) {
+                  let raw = sale.contactValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                  guard !raw.isEmpty else {
+                      showToast("Kontak kosong")
+                      return
+                  }
+                  switch sale.contactPlatform {
+                  case .whatsapp:
+                      let digits = raw.filter { $0.isNumber }
+                      let normalized = digits.hasPrefix("0") ? "62" + digits.dropFirst() : digits
+                      if let url = URL(string: "https://wa.me/\(normalized)") {
+                          openURL(url)
+                      }
+                  case .telegram:
+                      let user = raw.replacingOccurrences(of: "@", with: "")
+                          .replacingOccurrences(of: "https://t.me/", with: "")
+                      if let url = URL(string: "https://t.me/\(user)") {
+                          openURL(url)
+                      }
+                  case .discord:
+                      UIPasteboard.general.string = raw
+                      showToast("Username Discord '\(raw)' disalin!")
+                  }
+              }
+
+              private func showToast(_ text: String) {
+                  withAnimation { toastText = text }
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                      if toastText == text {
+                          withAnimation { toastText = "" }
+                      }
+                  }
+              }
+          }
+
+          // MARK: - Sale Card Row
+          struct SaleRowCard: View {
+              let sale: SaleRecord
+              let kloterName: String?
+              let hideAmounts: Bool
+              let onTapEdit: () -> Void
+              let onTapContact: () -> Void
+              let onTapReceipt: () -> Void
+              let onCopyUDID: () -> Void
+
+              var badgeColor: Color {
+                  switch sale.category {
+                  case .kloter: return .cyan
+                  case .manual: return .orange
+                  case .trollstore: return .purple
+                  case .imei: return .pink
+                  }
+              }
+
+              var body: some View {
+                  VStack(alignment: .leading, spacing: 8) {
+                      HStack(alignment: .top) {
+                          VStack(alignment: .leading, spacing: 3) {
+                              HStack(spacing: 6) {
+                                  Text(sale.buyerName)
+                                      .font(.system(size: 15, weight: .bold))
+                                      .foregroundColor(.white)
+                                  if !sale.originNote.isEmpty {
+                                      Text("(\(sale.originNote))")
+                                          .font(.caption.bold())
+                                          .foregroundColor(.yellow)
+                                  }
+                              }
+
+                              HStack(spacing: 6) {
+                                  Text(sale.category == .kloter ? (kloterName ?? "Kloter") : sale.category.rawValue)
+                                      .font(.system(size: 10, weight: .bold))
+                                      .foregroundColor(badgeColor)
+                                      .padding(.horizontal, 7)
+                                      .padding(.vertical, 2)
+                                      .background(badgeColor.opacity(0.16))
+                                      .cornerRadius(6)
+
+                                  if !sale.deviceModel.isEmpty {
+                                      Text(sale.deviceModel)
+                                          .font(.caption2)
+                                          .foregroundColor(.gray)
+                                  }
+                              }
+                          }
+
+                          Spacer()
+
+                          VStack(alignment: .trailing, spacing: 3) {
+                              Text(StoreHelper.formatIDR(sale.priceTotal, hidden: hideAmounts))
+                                  .font(.system(size: 14, weight: .black))
+                                  .foregroundColor(.white)
+                              Text(sale.isPaid ? "Lunas ✅" : "Belum Lunas ⏳")
+                                  .font(.caption2.bold())
+                                  .foregroundColor(sale.isPaid ? .green : .orange)
+                          }
+                      }
+
+                      // Baris UDID / IMEI & Hitung Mundur Garansi
+                      HStack {
+                          Button(action: onCopyUDID) {
+                              HStack(spacing: 4) {
+                                  Image(systemName: "doc.on.doc")
+                                      .font(.caption2)
+                                  Text(sale.udidOrImei.isEmpty ? "Tanpa UDID/IMEI" : sale.udidOrImei)
+                                      .font(.system(size: 11, design: .monospaced))
+                                      .lineLimit(1)
+                              }
+                              .foregroundColor(.gray)
+                          }
+
+                          Spacer()
+
+                          if sale.warrantyPlan != .none {
+                              let rem = sale.remainingWarrantyDays
+                              Text(rem > 0 ? "Garansi \(sale.warrantyPlan.shortLabel): \(rem) hr lagi" : "Garansi Habis")
+                                  .font(.system(size: 10.5, weight: .bold))
+                                  .foregroundColor(rem > 7 ? .green : (rem > 0 ? .orange : .red))
+                          }
+                      }
+
+                      Divider().background(Color.white.opacity(0.08))
+
+                      // Action Bar Cepat: Kontak Auto-Detect, Nota WA/Discord, Edit
+                      HStack(spacing: 10) {
+                          if !sale.contactValue.isEmpty {
+                              Button(action: onTapContact) {
+                                  HStack(spacing: 4) {
+                                      Image(systemName: sale.contactPlatform == .whatsapp ? "phone.bubble.fill" : (sale.contactPlatform == .telegram ? "paperplane.fill" : "message.fill"))
+                                      Text("\(sale.contactPlatform.rawValue): \(sale.contactValue)")
+                                          .lineLimit(1)
+                                  }
+                                  .font(.caption2.bold())
+                                  .foregroundColor(.green)
+                                  .padding(.horizontal, 8)
+                                  .padding(.vertical, 5)
+                                  .background(Color.green.opacity(0.14))
+                                  .cornerRadius(8)
+                              }
+                          }
+
+                          Spacer()
+
+                          Button(action: onTapReceipt) {
+                              HStack(spacing: 4) {
+                                  Image(systemName: "doc.text.fill")
+                                  Text("Nota")
+                              }
+                              .font(.caption2.bold())
+                              .foregroundColor(.cyan)
+                              .padding(.horizontal, 9)
+                              .padding(.vertical, 5)
+                              .background(Color.cyan.opacity(0.14))
+                              .cornerRadius(8)
+                          }
+
+                          Button(action: onTapEdit) {
+                              HStack(spacing: 4) {
+                                  Image(systemName: "pencil")
+                                  Text("Edit")
+                              }
+                              .font(.caption2.bold())
+                              .foregroundColor(.white)
+                              .padding(.horizontal, 9)
+                              .padding(.vertical, 5)
+                              .background(Color.white.opacity(0.1))
+                              .cornerRadius(8)
+                          }
+                      }
+                  }
+                  .padding(12)
+                  .background(Color.white.opacity(0.055))
+                  .cornerRadius(14)
+              }
+          }
+
+          // MARK: - Form Tambah / Edit Penjualan
+          struct SaleEditorSheet: View {
+              @EnvironmentObject var store: SalesStore
+              @Environment(\.dismiss) var dismiss
+
+              let existingSale: SaleRecord?
+              @State private var category: SaleCategory
+              @State private var selectedKloterId: UUID?
+              @State private var buyerName: String = ""
+              @State private var originNote: String = ""
+              @State private var contactValue: String = ""
+              @State private var contactPlatform: ContactPlatform = .whatsapp
+              @State private var priceText: String = "120000"
+              @State private var itemModalText: String = "0"
+              @State private var isPaid: Bool = true
+              @State private var udidOrImei: String = ""
+              @State private var deviceModel: String = ""
+              @State private var certZipFileName: String = ""
+              @State private var certZipBase64: String = ""
+              @State private var certPassword: String = "ibaalcert"
+              @State private var purchaseDate: Date = Date()
+              @State private var warrantyPlan: WarrantyPlan = .threeMonths
+
+              @State private var showZipImporter = false
+
+              init(existingSale: SaleRecord?, defaultCategory: SaleCategory, defaultKloterId: UUID?) {
+                  self.existingSale = existingSale
+                  _category = State(initialValue: existingSale?.category ?? defaultCategory)
+                  _selectedKloterId = State(initialValue: existingSale?.kloterId ?? defaultKloterId)
+                  _buyerName = State(initialValue: existingSale?.buyerName ?? "")
+                  _originNote = State(initialValue: existingSale?.originNote ?? "")
+                  _contactValue = State(initialValue: existingSale?.contactValue ?? "")
+                  _contactPlatform = State(initialValue: existingSale?.contactPlatform ?? .whatsapp)
+                  _priceText = State(initialValue: existingSale != nil ? String(Int(existingSale!.priceTotal)) : "120000")
+                  _itemModalText = State(initialValue: existingSale != nil ? String(Int(existingSale!.itemModalCost)) : "0")
+                  _isPaid = State(initialValue: existingSale?.isPaid ?? true)
+                  _udidOrImei = State(initialValue: existingSale?.udidOrImei ?? "")
+                  _deviceModel = State(initialValue: existingSale?.deviceModel ?? "")
+                  _certZipFileName = State(initialValue: existingSale?.certZipFileName ?? "")
+                  _certZipBase64 = State(initialValue: existingSale?.certZipBase64 ?? "")
+                  _certPassword = State(initialValue: existingSale?.certPassword ?? "ibaalcert")
+                  _purchaseDate = State(initialValue: existingSale?.purchaseDate ?? Date())
+                  _warrantyPlan = State(initialValue: existingSale?.warrantyPlan ?? .threeMonths)
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      Form {
+                          Section("JALUR PENJUALAN") {
+                              Picker("Kategori", selection: $category) {
+                                  ForEach(SaleCategory.allCases) { cat in
+                                      Text(cat.rawValue).tag(cat)
+                                  }
+                              }
+                              .pickerStyle(.segmented)
+
+                              if category == .kloter {
+                                  Picker("Pilih Kloter", selection: $selectedKloterId) {
+                                      ForEach(store.kloters) { k in
+                                          Text("\(k.displayName) (\(store.salesInKloter(k.id).count)/\(k.maxSlots))").tag(UUID?.some(k.id))
+                                      }
+                                  }
+                              }
+                          }
+
+                          Section("INFORMASI PEMBELI & ASAL") {
+                              TextField("Nama Pembeli", text: $buyerName)
+                              TextField("Keterangan / Negara (misal: Malaysia, Arab, Russia)", text: $originNote)
+                              HStack {
+                                  TextField("Kontak (+62... / @tele / discord)", text: $contactValue)
+                                      .textInputAutocapitalization(.never)
+                                      .onChange(of: contactValue) { newVal in
+                                          contactPlatform = StoreHelper.detectContactPlatform(newVal)
+                                      }
+                                  Picker("", selection: $contactPlatform) {
+                                      ForEach(ContactPlatform.allCases) { p in
+                                          Text(p.rawValue).tag(p)
+                                      }
+                                  }
+                                  .labelsHidden()
+                              }
+                          }
+
+                          Section("HARGA JUAL & PEMBAYARAN") {
+                              HStack {
+                                  Text("Harga Total (Rp)")
+                                  Spacer()
+                                  TextField("120000", text: $priceText)
+                                      .keyboardType(.numberPad)
+                                      .multilineTextAlignment(.trailing)
+                                      .foregroundColor(.cyan)
+                                      .font(.headline)
+                              }
+
+                              if category != .kloter {
+                                  HStack {
+                                      Text("Modal Item Ini (Rp)")
+                                      Spacer()
+                                      TextField("0", text: $itemModalText)
+                                          .keyboardType(.numberPad)
+                                          .multilineTextAlignment(.trailing)
+                                          .foregroundColor(.orange)
+                                  }
+                              }
+
+                              Toggle("Lunas (Bayar Penuh)", isOn: $isPaid)
+                                  .tint(.green)
+                          }
+
+                          Section(category == .imei ? "NOMOR IMEI & DEVICE" : "NOMOR UDID & AUTO-DETECT DEVICE") {
+                              TextField(category == .imei ? "Masukkan 15 Digit IMEI" : "Tempel UDID Device", text: $udidOrImei)
+                                  .font(.system(.body, design: .monospaced))
+                                  .textInputAutocapitalization(.characters)
+                                  .autocorrectionDisabled()
+                                  .onChange(of: udidOrImei) { newVal in
+                                      let detected = StoreHelper.detectDeviceFromUDID(newVal)
+                                      if !detected.isEmpty {
+                                          deviceModel = detected
+                                      }
+                                  }
+
+                              TextField("Tipe Device (Auto-Detect / Edit Manual)", text: $deviceModel)
+                          }
+
+                          if category != .imei {
+                              Section("BERKAS ZIP CERT & KATA SANDI") {
+                                  Button {
+                                      showZipImporter = true
+                                  } label: {
+                                      HStack {
+                                          Image(systemName: "doc.zipper")
+                                              .foregroundColor(.cyan)
+                                          Text(certZipFileName.isEmpty ? "Pilih Berkas ZIP Cert" : certZipFileName)
+                                              .foregroundColor(certZipFileName.isEmpty ? .cyan : .white)
+                                          Spacer()
+                                          Image(systemName: "chevron.right")
+                                              .foregroundColor(.gray)
+                                      }
+                                  }
+
+                                  HStack {
+                                      Image(systemName: "key.fill")
+                                          .foregroundColor(.yellow)
+                                      TextField("Password Cert", text: $certPassword)
+                                          .textInputAutocapitalization(.never)
+                                  }
+                              }
+                          }
+
+                          Section("GARANSI & TANGGAL PEMBELIAN") {
+                              DatePicker("Tanggal Masuk", selection: $purchaseDate)
+
+                              Picker("Durasi Garansi", selection: $warrantyPlan) {
+                                  ForEach(WarrantyPlan.allCases) { plan in
+                                      Text(plan.title).tag(plan)
+                                  }
+                              }
+
+                              if warrantyPlan != .none,
+                                 let end = Calendar.current.date(byAdding: .month, value: warrantyPlan.rawValue, to: purchaseDate) {
+                                  HStack {
+                                      Text("Garansi Berlaku Sampai")
+                                          .foregroundColor(.gray)
+                                      Spacer()
+                                      Text(end, style: .date)
+                                          .foregroundColor(.green)
+                                          .bold()
+                                  }
+                              }
+                          }
+
+                          if let existing = existingSale {
+                              Section {
+                                  Button(role: .destructive) {
+                                      store.deleteSale(existing.id)
+                                      dismiss()
+                                  } label: {
+                                      HStack {
+                                          Spacer()
+                                          Text("Hapus Data Pembeli Ini")
+                                          Spacer()
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                      .navigationTitle(existingSale == nil ? "Tambah Penjualan" : "Edit Penjualan")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .cancellationAction) {
+                              Button("Batal") { dismiss() }
+                          }
+                          ToolbarItem(placement: .confirmationAction) {
+                              Button("Simpan") {
+                                  saveRecord()
+                              }
+                              .bold()
+                              .disabled(buyerName.trimmingCharacters(in: .whitespaces).isEmpty)
+                          }
+                      }
+                      .fileImporter(isPresented: $showZipImporter, allowedContentTypes: [.zip, .data]) { result in
+                          if case .success(let url) = result {
+                              let accessed = url.startAccessingSecurityScopedResource()
+                              defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                              if let data = try? Data(contentsOf: url) {
+                                  certZipFileName = url.lastPathComponent
+                                  certZipBase64 = data.base64EncodedString()
+                              }
+                          }
+                      }
+                  }
+              }
+
+              private func saveRecord() {
+                  let cleanPrice = Double(priceText.filter { $0.isNumber }) ?? 0
+                  let cleanModal = Double(itemModalText.filter { $0.isNumber }) ?? 0
+                  let record = SaleRecord(
+                      id: existingSale?.id ?? UUID(),
+                      category: category,
+                      kloterId: category == .kloter ? (selectedKloterId ?? store.kloters.first?.id) : nil,
+                      buyerName: buyerName.trimmingCharacters(in: .whitespacesAndNewlines),
+                      originNote: originNote.trimmingCharacters(in: .whitespacesAndNewlines),
+                      contactValue: contactValue.trimmingCharacters(in: .whitespacesAndNewlines),
+                      contactPlatform: contactPlatform,
+                      priceTotal: cleanPrice,
+                      itemModalCost: cleanModal,
+                      isPaid: isPaid,
+                      udidOrImei: udidOrImei.trimmingCharacters(in: .whitespacesAndNewlines),
+                      deviceModel: deviceModel.trimmingCharacters(in: .whitespacesAndNewlines),
+                      certZipFileName: certZipFileName,
+                      certZipBase64: certZipBase64,
+                      certPassword: certPassword.isEmpty ? "ibaalcert" : certPassword,
+                      purchaseDate: purchaseDate,
+                      warrantyPlan: warrantyPlan
+                  )
+                  store.upsertSale(record)
+                  dismiss()
+              }
+          }
+
+          // MARK: - Editor Kloter Custom (Slot Bebas & Modal)
+          struct KloterEditorSheet: View {
+              @EnvironmentObject var store: SalesStore
+              @Environment(\.dismiss) var dismiss
+
+              let existingKloter: KloterBatch?
+              @State private var title: String = ""
+              @State private var slotsText: String = "5"
+              @State private var modalText: String = "0"
+              @State private var feeText: String = "0"
+              @State private var isClosed: Bool = false
+
+              init(existingKloter: KloterBatch?) {
+                  self.existingKloter = existingKloter
+                  _title = State(initialValue: existingKloter?.customTitle ?? "")
+                  _slotsText = State(initialValue: existingKloter != nil ? String(existingKloter!.maxSlots) : "5")
+                  _modalText = State(initialValue: existingKloter != nil ? String(Int(existingKloter!.modalCost)) : "0")
+                  _feeText = State(initialValue: existingKloter != nil ? String(Int(existingKloter!.adminFee)) : "0")
+                  _isClosed = State(initialValue: existingKloter?.isClosed ?? false)
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      Form {
+                          Section("PENGATURAN KLOTER CUSTOM") {
+                              TextField("Nama Kloter (kosongkan = otomatis)", text: $title)
+                              HStack {
+                                  Text("Jumlah Slot Maksimal (1 / 5 / Bebas)")
+                                  Spacer()
+                                  TextField("5", text: $slotsText)
+                                      .keyboardType(.numberPad)
+                                      .multilineTextAlignment(.trailing)
+                                      .foregroundColor(.cyan)
+                              }
+                          }
+
+                          Section("MODAL & FEE ADMIN KLOTER") {
+                              HStack {
+                                  Text("Modal Kloter (Rp)")
+                                  Spacer()
+                                  TextField("0", text: $modalText)
+                                      .keyboardType(.numberPad)
+                                      .multilineTextAlignment(.trailing)
+                                      .foregroundColor(.orange)
+                              }
+                              HStack {
+                                  Text("Fee Admin / Lainnya (Rp)")
+                                  Spacer()
+                                  TextField("0", text: $feeText)
+                                      .keyboardType(.numberPad)
+                                      .multilineTextAlignment(.trailing)
+                                      .foregroundColor(.orange)
+                              }
+                          }
+
+                          if existingKloter != nil {
+                              Section("STATUS KLOTER") {
+                                  Toggle("Tandai Kloter Selesai / Arsip", isOn: $isClosed)
+                                      .tint(.green)
+                              }
+
+                              Section {
+                                  Button(role: .destructive) {
+                                      if let k = existingKloter {
+                                          store.deleteKloter(k.id)
+                                      }
+                                      dismiss()
+                                  } label: {
+                                      HStack {
+                                          Spacer()
+                                          Text("Hapus Kloter Ini")
+                                          Spacer()
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                      .navigationTitle(existingKloter == nil ? "Buat Kloter Custom" : "Edit Kloter")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .cancellationAction) {
+                              Button("Batal") { dismiss() }
+                          }
+                          ToolbarItem(placement: .confirmationAction) {
+                              Button("Simpan") {
+                                  let slots = max(1, Int(slotsText) ?? 5)
+                                  let modal = Double(modalText.filter { $0.isNumber }) ?? 0
+                                  let fee = Double(feeText.filter { $0.isNumber }) ?? 0
+                                  if var existing = existingKloter {
+                                      existing.customTitle = title.isEmpty ? "KLOTER #\(existing.number)" : title
+                                      existing.maxSlots = slots
+                                      existing.modalCost = modal
+                                      existing.adminFee = fee
+                                      existing.isClosed = isClosed
+                                      if let idx = store.kloters.firstIndex(where: { $0.id == existing.id }) {
+                                          store.kloters[idx] = existing
+                                          store.save()
+                                      }
+                                  } else {
+                                      store.addKloter(title: title, maxSlots: slots, modal: modal, fee: fee)
+                                  }
+                                  dismiss()
+                              }
+                              .bold()
+                          }
+                      }
+                  }
+              }
+          }
+
+          // MARK: - Laporan Laba per Kloter & Arsip Lengkap dengan Nama Pembeli
+          struct KloterProfitReportSheet: View {
+              @EnvironmentObject var store: SalesStore
+              @Environment(\.dismiss) var dismiss
+              @State private var editingKloter: KloterBatch? = nil
+              @State private var editingSale: SaleRecord? = nil
+
+              var sortedKloters: [KloterBatch] {
+                  store.kloters.sorted { $0.number > $1.number }
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      ScrollView {
+                          LazyVStack(spacing: 14) {
+                              VStack(spacing: 4) {
+                                  Text("TOTAL UNTUNG BERSIH SEMUA KLOTER")
+                                      .font(.caption.bold())
+                                      .foregroundColor(.gray)
+                                  Text("+\(StoreHelper.formatIDR(store.totalAllNetProfit, hidden: store.hideAmounts))")
+                                      .font(.system(size: 28, weight: .black, design: .rounded))
+                                      .foregroundColor(.green)
+                              }
+                              .frame(maxWidth: .infinity)
+                              .padding(16)
+                              .background(Color.white.opacity(0.06))
+                              .cornerRadius(14)
+
+                              ForEach(sortedKloters) { kloter in
+                                  let members = store.salesInKloter(kloter.id)
+                                  let omset = store.kloterOmset(kloter)
+                                  let profit = store.kloterNetProfit(kloter)
+
+                                  VStack(alignment: .leading, spacing: 10) {
+                                      HStack {
+                                          Text(kloter.displayName)
+                                              .font(.headline.bold())
+                                          Button {
+                                              editingKloter = kloter
+                                          } label: {
+                                              Label("Edit Modal", systemImage: "pencil")
+                                                  .font(.caption2.bold())
+                                                  .foregroundColor(.cyan)
+                                                  .padding(.horizontal, 8)
+                                                  .padding(.vertical, 4)
+                                                  .background(Color.cyan.opacity(0.15))
+                                                  .cornerRadius(6)
+                                          }
+                                          Spacer()
+                                          Text("\(members.count)/\(kloter.maxSlots) \(kloter.isClosed ? "Selesai ✅" : "Aktif")")
+                                              .font(.caption.bold())
+                                              .foregroundColor(kloter.isClosed ? .green : .cyan)
+                                      }
+
+                                      HStack {
+                                          VStack(alignment: .leading, spacing: 2) {
+                                              Text("Modal: \(StoreHelper.formatIDR(kloter.modalCost, hidden: store.hideAmounts))")
+                                                  .font(.caption)
+                                                  .foregroundColor(.orange)
+                                              Text("Fee Admin: \(StoreHelper.formatIDR(kloter.adminFee, hidden: store.hideAmounts))")
+                                                  .font(.caption)
+                                                  .foregroundColor(.orange)
+                                          }
+                                          Spacer()
+                                          Text("Omset: \(StoreHelper.formatIDR(omset, hidden: store.hideAmounts))")
+                                              .font(.caption.bold())
+                                              .foregroundColor(.cyan)
+                                      }
+
+                                      Text("Keuntungan: \(StoreHelper.formatIDR(profit, hidden: store.hideAmounts))")
+                                          .font(.subheadline.bold())
+                                          .foregroundColor(profit >= 0 ? .green : .red)
+
+                                      Divider().background(Color.white.opacity(0.1))
+
+                                      Text("ANGGOTA KLOTER (Ketuk untuk Edit Data)")
+                                          .font(.caption2.bold())
+                                          .foregroundColor(.gray)
+
+                                      if members.isEmpty {
+                                          Text("Belum ada pembeli di kloter ini")
+                                              .font(.caption)
+                                              .foregroundColor(.gray)
+                                      } else {
+                                          ForEach(members) { member in
+                                              Button {
+                                                  editingSale = member
+                                              } label: {
+                                                  HStack {
+                                                      Image(systemName: member.isPaid ? "checkmark.circle.fill" : "clock.fill")
+                                                          .foregroundColor(member.isPaid ? .green : .orange)
+                                                      Text(member.buyerName)
+                                                          .font(.subheadline.bold())
+                                                          .foregroundColor(.white)
+                                                      if !member.originNote.isEmpty {
+                                                          Text("(\(member.originNote))")
+                                                              .font(.caption)
+                                                              .foregroundColor(.yellow)
+                                                      }
+                                                      Spacer()
+                                                      VStack(alignment: .trailing, spacing: 1) {
+                                                          Text(StoreHelper.formatIDR(member.priceTotal, hidden: store.hideAmounts))
+                                                              .font(.caption.bold())
+                                                              .foregroundColor(.white)
+                                                          Text(member.isPaid ? "Lunas ✅" : "Cicilan ⏳")
+                                                              .font(.caption2)
+                                                              .foregroundColor(member.isPaid ? .green : .orange)
+                                                      }
+                                                  }
+                                                  .padding(10)
+                                                  .background(Color.white.opacity(0.05))
+                                                  .cornerRadius(10)
+                                              }
+                                          }
+                                      }
+                                  }
+                                  .padding(14)
+                                  .background(Color.white.opacity(0.05))
+                                  .cornerRadius(14)
+                              }
+                          }
+                          .padding(14)
+                      }
+                      .navigationTitle("Laba & Arsip Kloter")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .confirmationAction) {
+                              Button("Tutup") { dismiss() }
+                          }
+                      }
+                      .sheet(item: $editingKloter) { k in
+                          KloterEditorSheet(existingKloter: k)
+                      }
+                      .sheet(item: $editingSale) { s in
+                          SaleEditorSheet(existingSale: s, defaultCategory: s.category, defaultKloterId: s.kloterId)
+                      }
+                  }
+              }
+          }
+
+          // MARK: - Nota Pembelian WhatsApp & Discord
+          struct ReceiptPreviewSheet: View {
+              @EnvironmentObject var store: SalesStore
+              @Environment(\.dismiss) var dismiss
+              @Environment(\.openURL) var openURL
+
+              let sale: SaleRecord
+              let kloterName: String?
+              @State private var isDiscordFormat: Bool = false
+              @State private var copiedBanner: Bool = false
+
+              var receiptText: String {
+                  StoreHelper.generateReceipt(
+                      for: sale,
+                      kloterName: kloterName,
+                      footerText: store.defaultReceiptFooter,
+                      isDiscord: isDiscordFormat
+                  )
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      VStack(spacing: 14) {
+                          Picker("Format Nota", selection: $isDiscordFormat) {
+                              Text("Nota WhatsApp").tag(false)
+                              Text("Nota Discord").tag(true)
+                          }
+                          .pickerStyle(.segmented)
+                          .padding(.horizontal)
+
+                          ScrollView {
+                              Text(receiptText)
+                                  .font(.system(.callout, design: .monospaced))
+                                  .frame(maxWidth: .infinity, alignment: .leading)
+                                  .padding(14)
+                                  .background(Color.white.opacity(0.07))
+                                  .cornerRadius(12)
+                                  .padding(.horizontal)
+                          }
+
+                          if copiedBanner {
+                              Text("Teks nota berhasil disalin!")
+                                  .font(.caption.bold())
+                                  .foregroundColor(.green)
+                          }
+
+                          HStack(spacing: 10) {
+                              Button {
+                                  UIPasteboard.general.string = receiptText
+                                  copiedBanner = true
+                              } label: {
+                                  Label("Salin Nota", systemImage: "doc.on.doc.fill")
+                                      .font(.subheadline.bold())
+                                      .foregroundColor(.black)
+                                      .frame(maxWidth: .infinity)
+                                      .padding(.vertical, 12)
+                                      .background(Color.cyan)
+                                      .cornerRadius(12)
+                              }
+
+                              if sale.contactPlatform == .whatsapp && !sale.contactValue.isEmpty {
+                                  Button {
+                                      let digits = sale.contactValue.filter { $0.isNumber }
+                                      let normalized = digits.hasPrefix("0") ? "62" + digits.dropFirst() : digits
+                                      let encoded = receiptText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                                      if let url = URL(string: "https://wa.me/\(normalized)?text=\(encoded)") {
+                                          openURL(url)
+                                      }
+                                  } label: {
+                                      Label("Kirim ke WA", systemImage: "paperplane.fill")
+                                          .font(.subheadline.bold())
+                                          .foregroundColor(.white)
+                                          .frame(maxWidth: .infinity)
+                                          .padding(.vertical, 12)
+                                          .background(Color.green)
+                                          .cornerRadius(12)
+                                  }
+                              }
+                          }
+                          .padding(.horizontal)
+                          .padding(.bottom, 12)
+                      }
+                      .navigationTitle("Nota Pembelian")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .confirmationAction) {
+                              Button("Selesai") { dismiss() }
+                          }
+                      }
+                  }
+              }
+          }
+
+          // MARK: - Pengaturan Teks Nota & Backup JSON
+          struct BackupSettingsSheet: View {
+              @EnvironmentObject var store: SalesStore
+              @Environment(\.dismiss) var dismiss
+              @State private var importText: String = ""
+              @State private var statusMsg: String = ""
+
+              var body: some View {
+                  NavigationStack {
+                      Form {
+                          Section("TEKS CATATAN BAWAH NOTA") {
+                              TextEditor(text: $store.defaultReceiptFooter)
+                                  .frame(height: 90)
+                              Button("Simpan Teks Nota") {
+                                  store.save()
+                                  statusMsg = "Teks nota tersimpan!"
+                              }
+                          }
+
+                          Section("BACKUP DATA PENJUALAN (JSON)") {
+                              Button {
+                                  UIPasteboard.general.string = store.exportJSONString()
+                                  statusMsg = "Seluruh data penjualan & kloter disalin ke Clipboard!"
+                              } label: {
+                                  Label("Salin Backup JSON ke Clipboard", systemImage: "square.and.arrow.up")
+                              }
+                          }
+
+                          Section("RESTORE DATA DARI BACKUP") {
+                              TextField("Tempel teks JSON backup di sini...", text: $importText)
+                              Button("Restore Data Sekarang") {
+                                  if store.importJSONString(importText) {
+                                      statusMsg = "Data berhasil di-restore!"
+                                      importText = ""
+                                  } else {
+                                      statusMsg = "Format JSON tidak valid!"
+                                  }
+                              }
+                          }
+
+                          if !statusMsg.isEmpty {
+                              Section {
+                                  Text(statusMsg)
+                                      .foregroundColor(.cyan)
+                                      .bold()
+                              }
+                          }
+                      }
+                      .navigationTitle("Nota & Backup Data")
+                      .navigationBarTitleDisplayMode(.inline)
+                      .toolbar {
+                          ToolbarItem(placement: .confirmationAction) {
+                              Button("Tutup") { dismiss() }
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project iBaaLSales.xcodeproj \
+            -scheme iBaaLSales \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath .build_output \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet clean build
+
+      - name: Package & Verify IPA
+        run: |
+          mkdir -p build/Payload
+          cp -r .build_output/Build/Products/Release-iphoneos/iBaaLSales.app build/Payload/
+          ls -lh build/Payload/iBaaLSales.app/iBaaLSales
+          cd build
+          zip -r iBaaLSales-v2.ipa Payload
+          cd ..
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iBaaLSales-v2-IPA
+          path: build/iBaaLSales-v2.ipa
