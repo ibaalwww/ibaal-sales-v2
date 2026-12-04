@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v2.7 Mali-Bold & FullScreen (Ubuntu)
+name: Build iBaaL Sales v2.8 FitHeader (Ubuntu)
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           cd ~/ios-toolchain
           git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
 
-      - name: Generate Native iOS Wrapper & Liquid Glass UI v2.7
+      - name: Generate Native iOS Wrapper & Liquid Glass UI v2.8
         run: |
           mkdir -p src build/Payload/iBaaLSales.app
 
@@ -83,7 +83,7 @@ jobs:
                       sv.backgroundColor = [UIColor clearColor];
                       SEL setAdjSel = NSSelectorFromString(@"setContentInsetAdjustmentBehavior:");
                       if ([sv respondsToSelector:setAdjSel]) {
-                          ((void (*)(id, SEL, NSInteger))objc_msgSend)(sv, setAdjSel, 2); // Never - full edge-to-edge
+                          ((void (*)(id, SEL, NSInteger))objc_msgSend)(sv, setAdjSel, 0); // Automatic: 1x native safe area under Dynamic Island
                       }
                   }
 
@@ -200,7 +200,7 @@ jobs:
           <html lang="id">
           <head>
           <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
           <title>i B a a L CERT STORE</title>
           <style>
             /*__MALI_FONT__*/
@@ -237,23 +237,26 @@ jobs:
               max-width: 100vw;
               overflow-x: hidden !important;
               overscroll-behavior-x: none;
-              background: var(--bg);
+              background: transparent;
               color: var(--text);
             }
 
             body {
-              padding: calc(env(safe-area-inset-top) + 6px) 13px calc(env(safe-area-inset-bottom) + 34px) 13px;
+              padding: 6px 13px 34px 13px;
               min-height: 100vh;
             }
 
             .ambient-bg {
               position: fixed;
-              inset: 0;
+              top: -120px;
+              left: 0;
+              right: 0;
+              bottom: -120px;
               z-index: -1;
               pointer-events: none;
-              background: radial-gradient(circle at 18% 10%, rgba(56,189,248,0.22), transparent 44%),
-                          radial-gradient(circle at 86% 24%, rgba(74,222,128,0.15), transparent 46%),
-                          radial-gradient(circle at 50% 84%, rgba(139,92,246,0.18), transparent 52%),
+              background: radial-gradient(circle at 18% 14%, rgba(56,189,248,0.22), transparent 44%),
+                          radial-gradient(circle at 86% 26%, rgba(74,222,128,0.15), transparent 46%),
+                          radial-gradient(circle at 50% 82%, rgba(139,92,246,0.18), transparent 52%),
                           #06080e;
             }
 
@@ -279,7 +282,7 @@ jobs:
               margin-bottom: 10px;
               border-radius: 999px;
               position: sticky;
-              top: calc(env(safe-area-inset-top) + 4px);
+              top: 4px;
               z-index: 30;
             }
             .brand {
@@ -567,7 +570,7 @@ jobs:
               -webkit-backdrop-filter: blur(34px) saturate(200%);
               border-top-left-radius: 26px;
               border-top-right-radius: 26px;
-              padding: 14px 14px calc(env(safe-area-inset-bottom) + 22px) 14px;
+              padding: 14px 14px 24px 14px;
               border-top: 1px solid var(--rim-top);
             }
             .field { margin-bottom: 8px; width: 100%; }
@@ -597,7 +600,7 @@ jobs:
             }
             .toast {
               position: fixed;
-              bottom: calc(env(safe-area-inset-bottom) + 20px);
+              bottom: 24px;
               left: 50%;
               transform: translateX(-50%);
               background: linear-gradient(145deg, #e0f2fe, #5ce1e6);
@@ -617,7 +620,13 @@ jobs:
           <div class="ambient-bg"></div>
 
           <div class="header liquid-glass">
-            <button class="glass-circle" onclick="openMenuModal()">•••</button>
+            <button class="glass-circle" onclick="openMenuModal()" aria-label="Menu">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2.2"></circle>
+                <circle cx="12" cy="12" r="2.2"></circle>
+                <circle cx="19" cy="12" r="2.2"></circle>
+              </svg>
+            </button>
             <div class="brand">
               <h1>i B a a L  C E R T  S T O R E</h1>
             </div>
@@ -1635,9 +1644,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>10</string>
+            <string>11</string>
             <key>CFBundleShortVersionString</key>
-            <string>2.7</string>
+            <string>2.8</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -1672,22 +1681,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v2.7-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v2.8-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v2.7-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v2.8-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v2.7-LiquidGlass
-          path: build/iBaaLSales-v2.7-LiquidGlass.ipa
+          name: iBaaLSales-v2.8-LiquidGlass
+          path: build/iBaaLSales-v2.8-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.7-${{ github.run_number }}
-          name: iBaaL Sales v2.7 Mali-Bold & FullScreen (Build #${{ github.run_number }})
-          body: "Build v2.7: True Full-Screen edge-to-edge, 4 Tab (Kloter/Manual/IMEI/Arsip), Font Mali-Bold offline, ikon collapse presisi di tengah, Arsip tanpa countdown garansi/Cert Apple, tanpa label Liquid Glass & Cert 1 Thn."
-          files: build/iBaaLSales-v2.7-LiquidGlass.ipa
+          tag_name: v2.8-${{ github.run_number }}
+          name: iBaaL Sales v2.8 FitHeader (Build #${{ github.run_number }})
+          body: "Build v2.8: Perbaikan jarak aman atas agar header rapat tepat di bawah Dynamic Island tanpa ruang kosong dobel, plus ikon menu SVG bersih."
+          files: build/iBaaLSales-v2.8-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
