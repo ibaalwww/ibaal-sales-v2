@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v2.2 Final (Ubuntu)
+name: Build iBaaL Sales v2.3 FullScreen (Ubuntu)
 
 on:
   push:
@@ -23,13 +23,14 @@ jobs:
           cd ~/ios-toolchain
           git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
 
-      - name: Generate Crash-Free Native iOS Wrapper & Liquid Glass UI
+      - name: Generate Native iOS Wrapper & Liquid Glass UI
         run: |
           mkdir -p src build/Payload/iBaaLSales.app
 
           cat << 'EOF' > src/main.m
           #import <UIKit/UIKit.h>
           #import <objc/message.h>
+          #import <dlfcn.h>
 
           @interface StoreViewController : UIViewController
           @property (nonatomic, strong) UIView *webView;
@@ -40,6 +41,9 @@ jobs:
           - (void)viewDidLoad {
               [super viewDidLoad];
               self.view.backgroundColor = [UIColor colorWithRed:0.03 green:0.04 blue:0.06 alpha:1.0];
+
+              // Pastikan WebKit.framework dimuat ke memori sebelum memanggil WKWebView
+              dlopen("/System/Library/Frameworks/WebKit.framework/WebKit", RTLD_NOW);
 
               Class wkConfigClass = NSClassFromString(@"WKWebViewConfiguration");
               Class wkWebViewClass = NSClassFromString(@"WKWebView");
@@ -401,7 +405,7 @@ jobs:
             <button class="glass-circle" onclick="openMenuModal()">☰</button>
             <div class="brand">
               <h1>i B a a L  C E R T  S T O R E</h1>
-              <span>Liquid Glass • v2.2</span>
+              <span>Liquid Glass • v2.3</span>
             </div>
             <div style="display:flex;gap:6px;">
               <button class="glass-circle" id="eyeBtn" onclick="toggleHide()">👁️</button>
@@ -1142,9 +1146,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>5</string>
+            <string>6</string>
             <key>CFBundleShortVersionString</key>
-            <string>2.2</string>
+            <string>2.3</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -1156,6 +1160,8 @@ jobs:
               <integer>1</integer>
               <integer>2</integer>
             </array>
+            <key>UILaunchStoryboardName</key>
+            <string></string>
             <key>UISupportedInterfaceOrientations</key>
             <array>
               <string>UIInterfaceOrientationPortrait</string>
@@ -1171,22 +1177,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v2.2-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v2.3-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v2.2-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v2.3-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v2.2-LiquidGlass
-          path: build/iBaaLSales-v2.2-LiquidGlass.ipa
+          name: iBaaLSales-v2.3-LiquidGlass
+          path: build/iBaaLSales-v2.3-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.2-${{ github.run_number }}
-          name: iBaaL Sales v2.2 Liquid Glass (Build #${{ github.run_number }})
-          body: "Build final anti-crash aplikasi iBaaL CERT STORE v2.2 dengan tampilan Liquid Glass."
-          files: build/iBaaLSales-v2.2-LiquidGlass.ipa
+          tag_name: v2.3-${{ github.run_number }}
+          name: iBaaL Sales v2.3 Liquid Glass (Build #${{ github.run_number }})
+          body: "Build full-screen iBaaL CERT STORE v2.3 dengan tampilan Liquid Glass."
+          files: build/iBaaLSales-v2.3-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
