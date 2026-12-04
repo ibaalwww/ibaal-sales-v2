@@ -49,7 +49,7 @@ jobs:
               self.webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:config];
               self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
               self.webView.navigationDelegate = self;
-              self.webView.uiDelegate = self;
+              self.webView.UIDelegate = self;
               self.webView.opaque = NO;
               self.webView.backgroundColor = self.view.backgroundColor;
               [self.view addSubview:self.webView];
@@ -141,7 +141,6 @@ jobs:
               overflow-x: hidden;
             }
 
-            /* Ambient Liquid Orbs di belakang kaca untuk efek refraksi nyata */
             .ambient-bg {
               position: fixed;
               inset: 0;
@@ -154,7 +153,6 @@ jobs:
                           #06080e;
             }
 
-            /* Liquid Glass Surface Mixin */
             .liquid-glass {
               background: var(--glass-bg);
               backdrop-filter: blur(28px) saturate(190%);
@@ -169,7 +167,6 @@ jobs:
                 inset 0 -1px 2px rgba(0, 0, 0, 0.25);
             }
 
-            /* Floating Liquid Header */
             .header {
               display: flex;
               align-items: center;
@@ -218,11 +215,7 @@ jobs:
               border-color: rgba(255,255,255,0.65);
             }
 
-            /* Liquid Search Capsule */
-            .search-wrap {
-              position: relative;
-              margin-bottom: 14px;
-            }
+            .search-wrap { position: relative; margin-bottom: 14px; }
             .search-box {
               width: 100%;
               border-radius: 999px;
@@ -233,7 +226,6 @@ jobs:
             }
             .search-box::placeholder { color: var(--muted); }
 
-            /* Hero Liquid Card */
             .summary-card {
               border-radius: 26px;
               padding: 16px 18px;
@@ -264,7 +256,6 @@ jobs:
             .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
             .divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent); margin: 11px 0; }
 
-            /* Liquid Pill Buttons */
             .pill-btn {
               border-radius: 999px;
               padding: 7px 13px;
@@ -280,7 +271,6 @@ jobs:
             .pill-cyan { background: linear-gradient(145deg, #bae6fd, #38bdf8); color: #082f49; border-color: rgba(255,255,255,0.65); }
             .pill-ghost { background: var(--glass-pill); color: var(--text); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 
-            /* Liquid Capsule Tabs */
             .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px 2px; margin-bottom: 10px; }
             .tabs::-webkit-scrollbar { display: none; }
             .tab {
@@ -304,12 +294,7 @@ jobs:
               box-shadow: 0 6px 20px rgba(92,225,230,0.35), inset 0 1px 1px #ffffff;
             }
 
-            /* Item Cards */
-            .card {
-              border-radius: 22px;
-              padding: 14px;
-              margin-bottom: 11px;
-            }
+            .card { border-radius: 22px; padding: 14px; margin-bottom: 11px; }
             .progress-bg {
               width: 100%;
               height: 7px;
@@ -335,7 +320,6 @@ jobs:
             }
             .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); word-break: break-all; }
 
-            /* Liquid Sheet Modal */
             .modal-backdrop {
               position: fixed;
               inset: 0;
@@ -1102,7 +1086,7 @@ jobs:
 
       - name: Compile arm64 iOS Binary on Ubuntu
         run: |
-          SDK_PATH=$(find ~/ios-toolchain/sdks -maxdepth 2 -name "iPhoneOS*.sdk" | sort | tail -n 1)
+          SDK_PATH=$(find ~/ios-toolchain/sdks -maxdepth 3 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
           echo "Using SDK: $SDK_PATH"
           clang -target arm64-apple-ios15.0 \
             -isysroot "$SDK_PATH" \
