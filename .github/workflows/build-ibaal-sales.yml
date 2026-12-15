@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v3.4 Full iOS 26 Liquid Glass UI (Ubuntu)
+name: Build iBaaL Sales v3.5 Crystal Clear iOS 26 Glass (Ubuntu)
 
 on:
   push:
@@ -230,12 +230,12 @@ jobs:
             :root {
               --sat: env(safe-area-inset-top, 48px);
               --sab: env(safe-area-inset-bottom, 20px);
-              --bg: #070912;
-              --glass-bg: linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0.09) 100%);
-              --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.05) 100%);
-              --rim-top: rgba(255,255,255,0.56);
-              --rim-side: rgba(255,255,255,0.22);
-              --rim-bottom: rgba(255,255,255,0.14);
+              --bg: #05070e;
+              --glass-bg: linear-gradient(165deg, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.015) 38%, rgba(255,255,255,0.008) 72%, rgba(255,255,255,0.055) 100%);
+              --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.02) 100%);
+              --rim-top: rgba(255,255,255,0.62);
+              --rim-side: rgba(255,255,255,0.18);
+              --rim-bottom: rgba(255,255,255,0.16);
               --cyan: #5ce1e6;
               --blue: #38bdf8;
               --green: #4ade80;
@@ -272,11 +272,13 @@ jobs:
               inset: 0;
               z-index: 0;
               pointer-events: none;
-              background: radial-gradient(circle at 15% 10%, rgba(56,189,248,0.34), transparent 45%),
-                          radial-gradient(circle at 88% 22%, rgba(92,225,230,0.24), transparent 46%),
-                          radial-gradient(circle at 75% 78%, rgba(168,85,247,0.28), transparent 50%),
-                          radial-gradient(circle at 22% 86%, rgba(74,222,128,0.20), transparent 48%),
-                          #060810;
+              background:
+                radial-gradient(circle at 14% 12%, rgba(56,189,248,0.42), transparent 36%),
+                radial-gradient(circle at 86% 24%, rgba(92,225,230,0.32), transparent 38%),
+                radial-gradient(circle at 78% 76%, rgba(192,132,252,0.38), transparent 42%),
+                radial-gradient(circle at 24% 88%, rgba(74,222,128,0.26), transparent 40%),
+                radial-gradient(circle at 52% 48%, rgba(59,130,246,0.14), transparent 55%),
+                #05070e;
             }
 
             .app-shell {
@@ -311,16 +313,16 @@ jobs:
             .liquid-glass {
               position: relative;
               background: var(--glass-bg);
-              backdrop-filter: blur(12px) brightness(1.08) saturate(175%);
-              -webkit-backdrop-filter: blur(12px) brightness(1.08) saturate(175%);
-              border-top: 1px solid var(--rim-top);
+              backdrop-filter: blur(4px) brightness(1.04) saturate(145%);
+              -webkit-backdrop-filter: blur(4px) brightness(1.04) saturate(145%);
+              border-top: 1.2px solid var(--rim-top);
               border-left: 1px solid var(--rim-side);
               border-right: 1px solid var(--rim-side);
               border-bottom: 1px solid var(--rim-bottom);
               box-shadow:
-                0 12px 30px rgba(0, 0, 0, 0.36),
-                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
-                inset 0 -1px 2px rgba(255, 255, 255, 0.08);
+                0 10px 26px rgba(0, 0, 0, 0.32),
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.46),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.14);
             }
 
             /* Lensa kaca bening interaktif yang bisa disentuh/digeser di elemen mana pun */
@@ -856,7 +858,7 @@ jobs:
 
               <div class="row-between" style="margin-bottom:8px;padding:0 2px;">
                 <span style="font-size:11px;color:var(--cyan);" id="sectionHeaderTitle">DAFTAR KLOTER AKTIF</span>
-                <button class="pill-btn pill-ghost glass-interactive" style="color:var(--cyan);" onclick="openKloterModal()">+ Kloter Baru</button>
+                <button class="pill-btn pill-ghost glass-interactive" id="sectionActionBtn" style="color:var(--cyan);" onclick="onSectionActionClick()">+ Kloter Baru</button>
               </div>
 
               <div id="mainContainer"></div>
@@ -2000,6 +2002,13 @@ jobs:
             setB('badgeArsip', arsipCount);
           }
 
+          function onSectionActionClick() {
+            if (state.tab === 'manual') openSaleModal(null, 'manual');
+            else if (state.tab === 'imei') openSaleModal(null, 'imei');
+            else if (state.tab === 'arsip') openReportModal();
+            else openKloterModal();
+          }
+
           function render() {
             const activeSales = state.sales.filter(s => !isSaleArchived(s));
             const activeOmset = activeSales.reduce((a, b) => a + (b.priceTotal || 0), 0);
@@ -2029,6 +2038,13 @@ jobs:
               arsip: 'ARSIP KLOTER SELESAI'
             };
             document.getElementById('sectionHeaderTitle').textContent = titles[state.tab] || 'DAFTAR KLOTER AKTIF';
+            const actionBtn = document.getElementById('sectionActionBtn');
+            if (actionBtn) {
+              if (state.tab === 'manual') actionBtn.textContent = '+ Manual';
+              else if (state.tab === 'imei') actionBtn.textContent = '+ IMEI';
+              else if (state.tab === 'arsip') actionBtn.textContent = '📊 Rekap';
+              else actionBtn.textContent = '+ Kloter Baru';
+            }
 
             if (state.tab === 'aktif' && !q) {
               if (activeKloters.length === 0) {
@@ -2192,9 +2208,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>17</string>
+            <string>18</string>
             <key>CFBundleShortVersionString</key>
-            <string>3.4</string>
+            <string>3.5</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -2229,22 +2245,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v3.4-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v3.5-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v3.4-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v3.5-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v3.4-LiquidGlass
-          path: build/iBaaLSales-v3.4-LiquidGlass.ipa
+          name: iBaaLSales-v3.5-LiquidGlass
+          path: build/iBaaLSales-v3.5-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.4-${{ github.run_number }}
-          name: iBaaL Sales v3.4 Full iOS 26 Liquid Glass UI (Build #${{ github.run_number }})
+          tag_name: v3.5-${{ github.run_number }}
+          name: iBaaL Sales v3.5 Crystal Clear iOS 26 Glass (Build #${{ github.run_number }})
           body: "Build v3.4: Seluruh kartu, kapsul kloter, tombol, kolom input, dan modal mendapat efek iOS 26 Clear Liquid Glass serta respons sentuhan/geser lensa bening."
-          files: build/iBaaLSales-v3.4-LiquidGlass.ipa
+          files: build/iBaaLSales-v3.5-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
