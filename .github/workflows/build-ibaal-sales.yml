@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v3.0 Fix Garansi & Arsip Info (Ubuntu)
+name: Build iBaaL Sales v3.1 iOS 26 Liquid Glass Refraction (Ubuntu)
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           cd ~/ios-toolchain
           git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
 
-      - name: Generate Native iOS Wrapper & Liquid Glass UI v3.0
+      - name: Generate Native iOS Wrapper & iOS 26 Liquid Glass UI v3.1
         run: |
           mkdir -p src build/Payload/iBaaLSales.app
 
@@ -230,18 +230,19 @@ jobs:
             :root {
               --sat: env(safe-area-inset-top, 48px);
               --sab: env(safe-area-inset-bottom, 20px);
-              --bg: #06080e;
-              --glass-bg: linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 48%, rgba(255,255,255,0.08) 100%);
-              --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.19) 0%, rgba(255,255,255,0.06) 100%);
-              --rim-top: rgba(255,255,255,0.32);
-              --rim-side: rgba(255,255,255,0.13);
-              --rim-bottom: rgba(255,255,255,0.06);
+              --bg: #07080f;
+              --glass-bg: linear-gradient(155deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.035) 50%, rgba(255,255,255,0.08) 100%);
+              --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 100%);
+              --rim-top: rgba(255,255,255,0.34);
+              --rim-side: rgba(255,255,255,0.14);
+              --rim-bottom: rgba(255,255,255,0.07);
               --cyan: #5ce1e6;
               --blue: #38bdf8;
               --green: #4ade80;
               --orange: #fb923c;
               --yellow: #fde047;
-              --purple: #a78bfa;
+              --purple: #c084fc;
+              --pink: #f472b6;
               --text: #f8fafc;
               --muted: rgba(226,232,240,0.68);
             }
@@ -273,7 +274,7 @@ jobs:
               pointer-events: none;
               background: radial-gradient(circle at 18% 12%, rgba(56,189,248,0.22), transparent 46%),
                           radial-gradient(circle at 86% 24%, rgba(74,222,128,0.15), transparent 48%),
-                          radial-gradient(circle at 50% 84%, rgba(139,92,246,0.18), transparent 52%),
+                          radial-gradient(circle at 50% 84%, rgba(168,85,247,0.20), transparent 52%),
                           #06080e;
             }
 
@@ -289,7 +290,7 @@ jobs:
 
             .top-zone {
               flex-shrink: 0;
-              padding: calc(var(--sat) + 2px) 13px 8px 13px;
+              padding: calc(var(--sat) + 2px) 13px 6px 13px;
               z-index: 20;
             }
 
@@ -299,9 +300,9 @@ jobs:
               overflow-y: auto;
               overflow-x: hidden !important;
               -webkit-overflow-scrolling: touch;
-              padding: 4px 13px calc(var(--sab) + 24px) 13px;
-              -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 10px, #000 100%);
-              mask-image: linear-gradient(to bottom, transparent 0px, #000 10px, #000 100%);
+              padding: 4px 13px calc(var(--sab) + 86px) 13px;
+              -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 10px, #000 calc(100% - 22px), transparent 100%);
+              mask-image: linear-gradient(to bottom, transparent 0px, #000 10px, #000 calc(100% - 22px), transparent 100%);
             }
             .scroll-area::-webkit-scrollbar { display: none; }
 
@@ -556,32 +557,175 @@ jobs:
               flex-shrink: 0;
             }
 
-            .tabs-grid {
-              display: grid;
-              grid-template-columns: repeat(4, 1fr);
-              gap: 6px;
-              margin: 10px 0;
-              width: 100%;
-            }
-            .tab {
-              border-radius: 999px;
-              padding: 8px 4px;
-              font-size: 11.5px;
-              text-align: center;
-              background: var(--glass-pill);
-              border: 1px solid var(--rim-side);
-              color: var(--text);
-              cursor: pointer;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-            .tab.active {
-              background: linear-gradient(145deg, #e0f2fe, #5ce1e6);
-              color: #04131c;
-              border-color: #ffffff;
+            /* =====================================================================
+               iOS 26 LIQUID GLASS FLOATING DOCK + WATER DROPLET REFRACTION LENS
+               ===================================================================== */
+            .liquid-dock-wrap {
+              position: fixed;
+              left: 14px;
+              right: 14px;
+              bottom: calc(var(--sab) + 8px);
+              z-index: 40;
+              pointer-events: none;
+              display: flex;
+              justify-content: center;
             }
 
+            .liquid-dock {
+              pointer-events: auto;
+              position: relative;
+              width: 100%;
+              max-width: 430px;
+              height: 62px;
+              border-radius: 999px;
+              padding: 5px;
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              align-items: center;
+              background: linear-gradient(180deg, rgba(28, 30, 46, 0.72) 0%, rgba(16, 18, 30, 0.84) 100%);
+              backdrop-filter: blur(34px) saturate(210%);
+              -webkit-backdrop-filter: blur(34px) saturate(210%);
+              border-top: 1px solid rgba(255, 255, 255, 0.38);
+              border-left: 1px solid rgba(255, 255, 255, 0.18);
+              border-right: 1px solid rgba(255, 255, 255, 0.18);
+              border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+              box-shadow:
+                0 18px 40px rgba(0, 0, 0, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.35),
+                inset 0 -2px 6px rgba(0, 0, 0, 0.45);
+              user-select: none;
+              touch-action: pan-y;
+            }
+
+            /* Lensa Tetesan Air dengan Dispersi Kromatik RGB & Efek Kaca Pembesar */
+            .liquid-lens {
+              position: absolute;
+              top: 4px;
+              bottom: 4px;
+              left: 4px;
+              width: calc((100% - 8px) / 4);
+              border-radius: 999px;
+              pointer-events: none;
+              z-index: 2;
+              will-change: transform;
+              transform: translate3d(0px, 0px, 0px) scale(1, 1);
+              transition: transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.25s ease;
+              background: radial-gradient(
+                130% 110% at 50% 15%,
+                rgba(255, 255, 255, 0.24) 0%,
+                rgba(255, 255, 255, 0.05) 48%,
+                rgba(92, 225, 230, 0.10) 82%,
+                rgba(244, 114, 182, 0.16) 100%
+              );
+              backdrop-filter: blur(1.5px) brightness(1.24) contrast(1.16) saturate(165%);
+              -webkit-backdrop-filter: blur(1.5px) brightness(1.24) contrast(1.16) saturate(165%);
+              border: 1px solid rgba(255, 255, 255, 0.55);
+              box-shadow:
+                /* Kilau spekular atas */
+                inset 0 2px 3px rgba(255, 255, 255, 0.72),
+                /* Pembiasan pelangi (chromatic aberration) di tepi dalam */
+                inset 3px 0 5px rgba(56, 189, 248, 0.55),
+                inset -3px 0 5px rgba(244, 114, 182, 0.55),
+                inset 0 -3px 6px rgba(167, 139, 250, 0.45),
+                /* Bayangan mengangkat lensa */
+                0 8px 20px rgba(0, 0, 0, 0.5),
+                0 0 14px rgba(92, 225, 230, 0.22);
+            }
+
+            /* Lapisan optik pembesar (magnified duplicate layer) yang bergerak mengikuti lensa */
+            .dock-magnified-layer {
+              position: absolute;
+              inset: 5px;
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              align-items: center;
+              pointer-events: none;
+              z-index: 1;
+              clip-path: inset(0px 75% 0px 0px round 999px);
+              -webkit-clip-path: inset(0px 75% 0px 0px round 999px);
+              transition: clip-path 0.42s cubic-bezier(0.22, 1.35, 0.36, 1), -webkit-clip-path 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
+            }
+
+            .dock-magnified-layer .dock-item-clone {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 2px;
+              color: #ffffff;
+              transform: scale(1.14);
+              text-shadow:
+                -1.2px 0 1px rgba(56, 189, 248, 0.85),
+                1.2px 0 1px rgba(244, 114, 182, 0.85),
+                0 0 8px rgba(255, 255, 255, 0.5);
+            }
+
+            .liquid-dock.dragging .liquid-lens,
+            .liquid-dock.dragging .dock-magnified-layer {
+              transition: none !important;
+            }
+
+            .liquid-dock.dragging .liquid-lens {
+              box-shadow:
+                inset 0 2px 4px rgba(255, 255, 255, 0.85),
+                inset 4px 0 7px rgba(56, 189, 248, 0.75),
+                inset -4px 0 7px rgba(244, 114, 182, 0.75),
+                inset 0 -3px 8px rgba(250, 204, 21, 0.5),
+                0 12px 26px rgba(0, 0, 0, 0.6),
+                0 0 20px rgba(92, 225, 230, 0.35);
+            }
+
+            .dock-item {
+              position: relative;
+              z-index: 3;
+              background: transparent;
+              border: none;
+              height: 100%;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 2px;
+              color: rgba(248, 250, 252, 0.72);
+              cursor: pointer;
+              padding: 0;
+              transition: color 0.2s ease, transform 0.2s ease;
+            }
+            .dock-item.active {
+              color: #ffffff;
+            }
+            .dock-icon {
+              position: relative;
+              width: 22px;
+              height: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            }
+            .dock-label {
+              font-size: 10px;
+              letter-spacing: 0.2px;
+              line-height: 1.1;
+            }
+            .dock-badge {
+              position: absolute;
+              top: -4px;
+              right: -10px;
+              min-width: 16px;
+              height: 16px;
+              padding: 0 4px;
+              border-radius: 999px;
+              background: linear-gradient(145deg, #f472b6, #ec4899);
+              color: #ffffff;
+              font-size: 9px;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 2px 6px rgba(236, 72, 153, 0.55);
+              border: 1px solid rgba(255, 255, 255, 0.5);
+            }
+
+            /* Modal Anti-Horizontal Scroll & Compact 1 Halaman */
             .modal-backdrop {
               position: fixed;
               inset: 0;
@@ -593,7 +737,7 @@ jobs:
               -webkit-backdrop-filter: blur(10px);
               display: none;
               align-items: flex-end;
-              z-index: 50;
+              z-index: 60;
             }
             .modal-backdrop.open { display: flex; }
             .modal {
@@ -638,7 +782,7 @@ jobs:
             }
             .toast {
               position: fixed;
-              bottom: calc(var(--sab) + 20px);
+              bottom: calc(var(--sab) + 82px);
               left: 50%;
               transform: translateX(-50%);
               background: linear-gradient(145deg, #e0f2fe, #5ce1e6);
@@ -695,19 +839,81 @@ jobs:
                 </div>
               </div>
 
-              <div class="tabs-grid">
-                <button class="tab active" data-tab="aktif" onclick="setTab('aktif')">Kloter</button>
-                <button class="tab" data-tab="manual" onclick="setTab('manual')">Manual</button>
-                <button class="tab" data-tab="imei" onclick="setTab('imei')">IMEI</button>
-                <button class="tab" data-tab="arsip" onclick="setTab('arsip')">Arsip</button>
-              </div>
-
               <div class="row-between" style="margin-bottom:8px;padding:0 2px;">
                 <span style="font-size:11px;color:var(--cyan);" id="sectionHeaderTitle">DAFTAR KLOTER AKTIF</span>
                 <button class="pill-btn pill-ghost" style="color:var(--cyan);" onclick="openKloterModal()">+ Kloter Baru</button>
               </div>
 
               <div id="mainContainer"></div>
+            </div>
+          </div>
+
+          <!-- iOS 26 Floating Liquid Glass Dock (Bisa Digeser / Swipe Lensa Tetesan Air) -->
+          <div class="liquid-dock-wrap">
+            <div class="liquid-dock" id="liquidDock">
+              <!-- Lapisan pembesar optik di bawah lensa -->
+              <div class="dock-magnified-layer" id="dockMagLayer">
+                <div class="dock-item-clone">
+                  <div class="dock-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+                  </div>
+                  <span class="dock-label">Kloter</span>
+                </div>
+                <div class="dock-item-clone">
+                  <div class="dock-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  </div>
+                  <span class="dock-label">Manual</span>
+                </div>
+                <div class="dock-item-clone">
+                  <div class="dock-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                  </div>
+                  <span class="dock-label">IMEI</span>
+                </div>
+                <div class="dock-item-clone">
+                  <div class="dock-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                  </div>
+                  <span class="dock-label">Arsip</span>
+                </div>
+              </div>
+
+              <!-- Lensa Tetesan Air yang Mengambang & Membiaskan Cahaya -->
+              <div class="liquid-lens" id="liquidLens"></div>
+
+              <!-- Tombol Tab Interaktif -->
+              <button class="dock-item active" data-tab="aktif" data-idx="0" onclick="onDockTap(0, 'aktif')">
+                <div class="dock-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+                  <span class="dock-badge" id="badgeKloter" style="display:none;">0</span>
+                </div>
+                <span class="dock-label">Kloter</span>
+              </button>
+
+              <button class="dock-item" data-tab="manual" data-idx="1" onclick="onDockTap(1, 'manual')">
+                <div class="dock-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  <span class="dock-badge" id="badgeManual" style="display:none;">0</span>
+                </div>
+                <span class="dock-label">Manual</span>
+              </button>
+
+              <button class="dock-item" data-tab="imei" data-idx="2" onclick="onDockTap(2, 'imei')">
+                <div class="dock-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                  <span class="dock-badge" id="badgeImei" style="display:none;">0</span>
+                </div>
+                <span class="dock-label">IMEI</span>
+              </button>
+
+              <button class="dock-item" data-tab="arsip" data-idx="3" onclick="onDockTap(3, 'arsip')">
+                <div class="dock-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                  <span class="dock-badge" id="badgeArsip" style="display:none;">0</span>
+                </div>
+                <span class="dock-label">Arsip</span>
+              </button>
             </div>
           </div>
 
@@ -899,6 +1105,7 @@ jobs:
 
           <script>
           const STORAGE_KEY = 'ibaal_sales_store_v2';
+          const TAB_ORDER = ['aktif', 'manual', 'imei', 'arsip'];
           const CHEVRON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
 
           window.applyNativeSafeArea = function(top, bottom) {
@@ -920,6 +1127,94 @@ jobs:
             sales: []
           };
 
+          /* =====================================================================
+             INTERACTIVE WATER DROPLET LENS CONTROLLER (DRAG + SPRING + REFRACTION)
+             ===================================================================== */
+          let isDraggingLens = false;
+          let dragMoved = false;
+          let dragStartX = 0;
+          let lensStartLeft = 0;
+
+          function positionLiquidLens(idx, stretchX = 1, stretchY = 1, customLeftPx = null) {
+            const dock = document.getElementById('liquidDock');
+            const lens = document.getElementById('liquidLens');
+            const mag = document.getElementById('dockMagLayer');
+            if (!dock || !lens || !mag) return;
+
+            const innerW = dock.clientWidth - 8;
+            const slotW = innerW / 4;
+            const leftPx = customLeftPx !== null ? customLeftPx : (idx * slotW);
+
+            lens.style.transform = `translate3d(${leftPx}px, 0px, 0px) scale(${stretchX}, ${stretchY})`;
+
+            const leftPct = Math.max(0, Math.min(75, (leftPx / innerW) * 100));
+            const rightPct = Math.max(0, Math.min(75, 100 - leftPct - 25));
+            const clipStr = `inset(0px ${rightPct.toFixed(2)}% 0px ${leftPct.toFixed(2)}% round 999px)`;
+            mag.style.clipPath = clipStr;
+            mag.style.webkitClipPath = clipStr;
+          }
+
+          function initLiquidDockGesture() {
+            const dock = document.getElementById('liquidDock');
+            if (!dock) return;
+
+            const onPointerDown = (clientX) => {
+              isDraggingLens = true;
+              dragMoved = false;
+              dragStartX = clientX;
+              const innerW = dock.clientWidth - 8;
+              const currentIdx = Math.max(0, TAB_ORDER.indexOf(state.tab));
+              lensStartLeft = currentIdx * (innerW / 4);
+              dock.classList.add('dragging');
+              positionLiquidLens(currentIdx, 1.12, 1.15, lensStartLeft);
+            };
+
+            const onPointerMove = (clientX) => {
+              if (!isDraggingLens) return;
+              const dx = clientX - dragStartX;
+              if (Math.abs(dx) > 5) dragMoved = true;
+              const innerW = dock.clientWidth - 8;
+              const slotW = innerW / 4;
+              const maxLeft = innerW - slotW;
+              const nextLeft = Math.max(0, Math.min(maxLeft, lensStartLeft + dx));
+              const velocitySquish = Math.min(0.18, Math.abs(dx) * 0.0012);
+              positionLiquidLens(0, 1.12 + velocitySquish, 1.15 - (velocitySquish * 0.4), nextLeft);
+            };
+
+            const onPointerUp = (clientX) => {
+              if (!isDraggingLens) return;
+              isDraggingLens = false;
+              dock.classList.remove('dragging');
+              const rect = dock.getBoundingClientRect();
+              const relX = Math.max(0, Math.min(rect.width - 1, clientX - rect.left));
+              const targetIdx = Math.floor((relX / rect.width) * 4);
+              const targetTab = TAB_ORDER[targetIdx] || 'aktif';
+              setTab(targetTab, true);
+            };
+
+            dock.addEventListener('touchstart', e => {
+              if (e.touches && e.touches.length > 0) onPointerDown(e.touches[0].clientX);
+            }, { passive: true });
+
+            dock.addEventListener('touchmove', e => {
+              if (e.touches && e.touches.length > 0) onPointerMove(e.touches[0].clientX);
+            }, { passive: true });
+
+            dock.addEventListener('touchend', e => {
+              const x = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0].clientX : dragStartX;
+              onPointerUp(x);
+            });
+
+            dock.addEventListener('mousedown', e => onPointerDown(e.clientX));
+            window.addEventListener('mousemove', e => onPointerMove(e.clientX));
+            window.addEventListener('mouseup', e => { if (isDraggingLens) onPointerUp(e.clientX); });
+          }
+
+          function onDockTap(idx, tabName) {
+            if (dragMoved) return;
+            setTab(tabName, true);
+          }
+
           function postNative(handler, payload) {
             if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[handler]) {
               window.webkit.messageHandlers[handler].postMessage(payload);
@@ -939,7 +1234,7 @@ jobs:
               if (raw) {
                 const parsed = JSON.parse(raw);
                 state = Object.assign(state, parsed);
-                if (!['aktif', 'manual', 'imei', 'arsip'].includes(state.tab)) state.tab = 'aktif';
+                if (!TAB_ORDER.includes(state.tab)) state.tab = 'aktif';
               }
               if (!state.expandedKloters) state.expandedKloters = {};
               if (!state.collapsedReportKloters) state.collapsedReportKloters = {};
@@ -1002,20 +1297,29 @@ jobs:
             openReportModal();
           }
 
-          function setTab(t) {
+          function setTab(t, withBounce = false) {
             state.tab = t;
-            document.querySelectorAll('.tabs-grid .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+            const idx = Math.max(0, TAB_ORDER.indexOf(t));
+            document.querySelectorAll('.liquid-dock .dock-item').forEach(b => {
+              b.classList.toggle('active', b.dataset.tab === t);
+            });
+            if (withBounce) {
+              positionLiquidLens(idx, 1.14, 1.18);
+              setTimeout(() => positionLiquidLens(idx, 1, 1), 170);
+            } else {
+              positionLiquidLens(idx, 1, 1);
+            }
+            const sa = document.getElementById('scrollArea');
+            if (sa) sa.scrollTop = 0;
             render();
           }
 
           function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-          /* Parse tanggal secara aman tanpa pergeseran zona waktu */
           function parseSafeDate(val) {
             if (!val) return new Date();
             if (val instanceof Date) return new Date(val.getTime());
             const str = String(val).trim();
-            // Format YYYY-MM-DDTHH:mm atau YYYY-MM-DD HH:mm
             const m = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
             if (m) {
               return new Date(
@@ -1039,8 +1343,6 @@ jobs:
             const h = dateObj.getHours();
             const min = dateObj.getMinutes();
             const sec = dateObj.getSeconds();
-
-            // Hari terakhir di bulan target agar tanggal seperti 31 tidak melompat ke bulan berikutnya
             const lastDayOfTargetMonth = new Date(y, m + 1, 0).getDate();
             const safeDay = Math.min(day, lastDayOfTargetMonth);
             return new Date(y, m, safeDay, h, min, sec, 0);
@@ -1317,7 +1619,6 @@ jobs:
             return !!(k && k.closed);
           }
 
-          /* Tampilkan info garansi iBaaL & Cert Apple di semua kartu termasuk Arsip & Laba */
           function renderBuyerCard(s) {
             const kName = s.category === 'kloter' ? (state.kloters.find(k => k.id === s.kloterId)?.title || 'Kloter') : s.category.toUpperCase();
             const hasContact = !!(s.contactValue && s.contactValue.trim());
@@ -1494,9 +1795,9 @@ jobs:
                 state = Object.assign(state, parsed);
                 if (!state.expandedKloters) state.expandedKloters = {};
                 if (!state.collapsedReportKloters) state.collapsedReportKloters = {};
-                if (!['aktif', 'manual', 'imei', 'arsip'].includes(state.tab)) state.tab = 'aktif';
+                if (!TAB_ORDER.includes(state.tab)) state.tab = 'aktif';
                 saveState();
-                render();
+                setTab(state.tab, false);
                 closeModal('menuModal');
                 showToast('Restore sukses (' + state.sales.length + ' data)!');
                 return;
@@ -1562,11 +1863,33 @@ jobs:
             applyRestoredJsonString(document.getElementById('restoreInput').value);
           }
 
+          function updateDockBadges(activeKlotersCount, manualCount, imeiCount, arsipCount) {
+            const setB = (id, n) => {
+              const el = document.getElementById(id);
+              if (!el) return;
+              if (n > 0) {
+                el.textContent = n;
+                el.style.display = 'inline-flex';
+              } else {
+                el.style.display = 'none';
+              }
+            };
+            setB('badgeKloter', activeKlotersCount);
+            setB('badgeManual', manualCount);
+            setB('badgeImei', imeiCount);
+            setB('badgeArsip', arsipCount);
+          }
+
           function render() {
             const activeSales = state.sales.filter(s => !isSaleArchived(s));
             const activeOmset = activeSales.reduce((a, b) => a + (b.priceTotal || 0), 0);
 
             const activeKloters = state.kloters.filter(k => !k.closed);
+            const closedKloters = state.kloters.filter(k => k.closed);
+            const manualCount = activeSales.filter(s => s.category === 'manual' || s.category === 'trollstore').length;
+            const imeiCount = activeSales.filter(s => s.category === 'imei').length;
+            updateDockBadges(activeKloters.length, manualCount, imeiCount, closedKloters.length);
+
             const activeKloterProfit = activeKloters.reduce((sum, k) => {
               const om = activeSales.filter(s => s.category === 'kloter' && s.kloterId === k.id).reduce((a, b) => a + b.priceTotal, 0);
               return sum + (om - (k.modal || 0) - (k.fee || 0));
@@ -1633,7 +1956,6 @@ jobs:
             }
 
             if (state.tab === 'arsip' && !q) {
-              const closedKloters = state.kloters.filter(k => k.closed);
               if (closedKloters.length === 0) {
                 container.innerHTML = `<div class="buyer-card liquid-glass" style="text-align:center;padding:20px;color:var(--muted);font-size:12px;">Belum ada kloter yang diarsipkan.</div>`;
                 return;
@@ -1682,7 +2004,12 @@ jobs:
           }
 
           loadState();
-          render();
+          initLiquidDockGesture();
+          setTab(state.tab, false);
+          window.addEventListener('resize', () => {
+            const idx = Math.max(0, TAB_ORDER.indexOf(state.tab));
+            positionLiquidLens(idx, 1, 1);
+          });
           setInterval(() => {
             if (!document.querySelector('.modal-backdrop.open')) render();
           }, 60000);
@@ -1744,9 +2071,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>13</string>
+            <string>14</string>
             <key>CFBundleShortVersionString</key>
-            <string>3.0</string>
+            <string>3.1</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -1781,22 +2108,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v3.0-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v3.1-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v3.0-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v3.1-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v3.0-LiquidGlass
-          path: build/iBaaLSales-v3.0-LiquidGlass.ipa
+          name: iBaaLSales-v3.1-LiquidGlass
+          path: build/iBaaLSales-v3.1-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.0-${{ github.run_number }}
-          name: iBaaL Sales v3.0 Fix Garansi & Arsip (Build #${{ github.run_number }})
-          body: "Build v3.0: Perbaikan hitung mundur garansi 3/5/12 bulan berbasis kalender lokal & bulan aman, serta penambahan informasi Garansi iBaaL & Cert Apple di tab Arsip dan modal Laba & Arsip."
-          files: build/iBaaLSales-v3.0-LiquidGlass.ipa
+          tag_name: v3.1-${{ github.run_number }}
+          name: iBaaL Sales v3.1 iOS 26 Liquid Glass Dock (Build #${{ github.run_number }})
+          body: "Build v3.1: Floating Liquid Glass Bottom Dock dengan lensa tetesan air interaktif (bisa digeser/swipe), pembiasan pelangi RGB di tepi kaca, serta efek pembesaran ikon/teks di bawah lensa."
+          files: build/iBaaLSales-v3.1-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
