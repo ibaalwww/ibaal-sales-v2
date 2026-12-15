@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v3.1 iOS 26 Liquid Glass Refraction (Ubuntu)
+name: Build iBaaL Sales v3.3 Clear iOS 26 Liquid Glass (Ubuntu)
 
 on:
   push:
@@ -230,12 +230,12 @@ jobs:
             :root {
               --sat: env(safe-area-inset-top, 48px);
               --sab: env(safe-area-inset-bottom, 20px);
-              --bg: #07080f;
-              --glass-bg: linear-gradient(155deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.035) 50%, rgba(255,255,255,0.08) 100%);
-              --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 100%);
-              --rim-top: rgba(255,255,255,0.34);
-              --rim-side: rgba(255,255,255,0.14);
-              --rim-bottom: rgba(255,255,255,0.07);
+              --bg: #070912;
+              --glass-bg: linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0.09) 100%);
+              --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.05) 100%);
+              --rim-top: rgba(255,255,255,0.52);
+              --rim-side: rgba(255,255,255,0.20);
+              --rim-bottom: rgba(255,255,255,0.12);
               --cyan: #5ce1e6;
               --blue: #38bdf8;
               --green: #4ade80;
@@ -244,7 +244,7 @@ jobs:
               --purple: #c084fc;
               --pink: #f472b6;
               --text: #f8fafc;
-              --muted: rgba(226,232,240,0.68);
+              --muted: rgba(226,232,240,0.72);
             }
 
             * {
@@ -272,10 +272,11 @@ jobs:
               inset: 0;
               z-index: 0;
               pointer-events: none;
-              background: radial-gradient(circle at 18% 12%, rgba(56,189,248,0.22), transparent 46%),
-                          radial-gradient(circle at 86% 24%, rgba(74,222,128,0.15), transparent 48%),
-                          radial-gradient(circle at 50% 84%, rgba(168,85,247,0.20), transparent 52%),
-                          #06080e;
+              background: radial-gradient(circle at 15% 10%, rgba(56,189,248,0.34), transparent 45%),
+                          radial-gradient(circle at 88% 22%, rgba(92,225,230,0.24), transparent 46%),
+                          radial-gradient(circle at 75% 78%, rgba(168,85,247,0.28), transparent 50%),
+                          radial-gradient(circle at 22% 86%, rgba(74,222,128,0.20), transparent 48%),
+                          #060810;
             }
 
             .app-shell {
@@ -308,16 +309,16 @@ jobs:
 
             .liquid-glass {
               background: var(--glass-bg);
-              backdrop-filter: blur(28px) saturate(190%);
-              -webkit-backdrop-filter: blur(28px) saturate(190%);
+              backdrop-filter: blur(12px) brightness(1.08) saturate(175%);
+              -webkit-backdrop-filter: blur(12px) brightness(1.08) saturate(175%);
               border-top: 1px solid var(--rim-top);
               border-left: 1px solid var(--rim-side);
               border-right: 1px solid var(--rim-side);
               border-bottom: 1px solid var(--rim-bottom);
               box-shadow:
-                0 10px 26px rgba(0, 0, 0, 0.42),
-                inset 0 1px 1px rgba(255, 255, 255, 0.26),
-                inset 0 -1px 2px rgba(0, 0, 0, 0.25);
+                0 12px 30px rgba(0, 0, 0, 0.36),
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.36),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.08);
             }
 
             .header {
@@ -572,100 +573,71 @@ jobs:
             }
 
             .liquid-dock {
+              --lens-x: 0px;
+              --lens-w: 88px;
+              --lens-sx: 1;
+              --lens-sy: 1;
+              --lens-cx: 44px;
               pointer-events: auto;
               position: relative;
               width: 100%;
               max-width: 430px;
               height: 62px;
               border-radius: 999px;
-              padding: 5px;
+              padding: 4px;
               display: grid;
               grid-template-columns: repeat(4, 1fr);
               align-items: center;
-              background: linear-gradient(180deg, rgba(28, 30, 46, 0.72) 0%, rgba(16, 18, 30, 0.84) 100%);
-              backdrop-filter: blur(34px) saturate(210%);
-              -webkit-backdrop-filter: blur(34px) saturate(210%);
-              border-top: 1px solid rgba(255, 255, 255, 0.38);
-              border-left: 1px solid rgba(255, 255, 255, 0.18);
-              border-right: 1px solid rgba(255, 255, 255, 0.18);
-              border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+              background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+              backdrop-filter: blur(16px) brightness(1.1) saturate(190%);
+              -webkit-backdrop-filter: blur(16px) brightness(1.1) saturate(190%);
+              border-top: 1px solid rgba(255, 255, 255, 0.52);
+              border-left: 1px solid rgba(255, 255, 255, 0.22);
+              border-right: 1px solid rgba(255, 255, 255, 0.22);
+              border-bottom: 1px solid rgba(255, 255, 255, 0.14);
               box-shadow:
-                0 18px 40px rgba(0, 0, 0, 0.65),
-                inset 0 1px 1px rgba(255, 255, 255, 0.35),
-                inset 0 -2px 6px rgba(0, 0, 0, 0.45);
+                0 16px 36px rgba(0, 0, 0, 0.48),
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
+                inset 0 -1px 3px rgba(255, 255, 255, 0.10);
               user-select: none;
-              touch-action: pan-y;
+              touch-action: none;
             }
 
-            /* Lensa Tetesan Air dengan Dispersi Kromatik RGB & Efek Kaca Pembesar */
+            /* Lensa Tetesan Air Bening (Clear Optical Glass) dengan Kilau Tepi iOS 26 */
             .liquid-lens {
               position: absolute;
               top: 4px;
               bottom: 4px;
               left: 4px;
-              width: calc((100% - 8px) / 4);
+              width: var(--lens-w);
               border-radius: 999px;
               pointer-events: none;
-              z-index: 2;
-              will-change: transform;
-              transform: translate3d(0px, 0px, 0px) scale(1, 1);
-              transition: transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.25s ease;
-              background: radial-gradient(
-                130% 110% at 50% 15%,
-                rgba(255, 255, 255, 0.24) 0%,
-                rgba(255, 255, 255, 0.05) 48%,
-                rgba(92, 225, 230, 0.10) 82%,
-                rgba(244, 114, 182, 0.16) 100%
+              z-index: 3;
+              will-change: transform, width;
+              transform: translate3d(var(--lens-x), 0px, 0px) scale(var(--lens-sx), var(--lens-sy));
+              transition:
+                transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
+                width 0.36s cubic-bezier(0.22, 1.35, 0.36, 1),
+                box-shadow 0.25s ease;
+              background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.22) 0%,
+                rgba(255, 255, 255, 0.04) 55%,
+                rgba(255, 255, 255, 0.11) 100%
               );
-              backdrop-filter: blur(1.5px) brightness(1.24) contrast(1.16) saturate(165%);
-              -webkit-backdrop-filter: blur(1.5px) brightness(1.24) contrast(1.16) saturate(165%);
-              border: 1px solid rgba(255, 255, 255, 0.55);
+              backdrop-filter: blur(0.5px) brightness(1.22) contrast(1.08) saturate(145%);
+              -webkit-backdrop-filter: blur(0.5px) brightness(1.22) contrast(1.08) saturate(145%);
+              border: 1px solid rgba(255, 255, 255, 0.68);
               box-shadow:
-                /* Kilau spekular atas */
-                inset 0 2px 3px rgba(255, 255, 255, 0.72),
-                /* Pembiasan pelangi (chromatic aberration) di tepi dalam */
-                inset 3px 0 5px rgba(56, 189, 248, 0.55),
-                inset -3px 0 5px rgba(244, 114, 182, 0.55),
-                inset 0 -3px 6px rgba(167, 139, 250, 0.45),
-                /* Bayangan mengangkat lensa */
-                0 8px 20px rgba(0, 0, 0, 0.5),
-                0 0 14px rgba(92, 225, 230, 0.22);
-            }
-
-            /* Lapisan optik pembesar (magnified duplicate layer) yang bergerak mengikuti lensa */
-            .dock-magnified-layer {
-              position: absolute;
-              inset: 5px;
-              display: grid;
-              grid-template-columns: repeat(4, 1fr);
-              align-items: center;
-              pointer-events: none;
-              z-index: 1;
-              clip-path: inset(0px 75% 0px 0px round 999px);
-              -webkit-clip-path: inset(0px 75% 0px 0px round 999px);
-              transition: clip-path 0.42s cubic-bezier(0.22, 1.35, 0.36, 1), -webkit-clip-path 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
-            }
-
-            .dock-magnified-layer .dock-item-clone {
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              gap: 2px;
-              color: #ffffff;
-              transform: scale(1.14);
-              text-shadow:
-                -1.2px 0 1px rgba(56, 189, 248, 0.85),
-                1.2px 0 1px rgba(244, 114, 182, 0.85),
-                0 0 8px rgba(255, 255, 255, 0.5);
-            }
-
-            .liquid-dock.dragging .liquid-lens,
-            .liquid-dock.dragging .dock-magnified-layer {
-              transition: none !important;
+                inset 0 2px 2.5px rgba(255, 255, 255, 0.78),
+                inset 2px 0 4px rgba(56, 189, 248, 0.38),
+                inset -2px 0 4px rgba(244, 114, 182, 0.38),
+                inset 0 -2px 4px rgba(255, 255, 255, 0.25),
+                0 6px 18px rgba(0, 0, 0, 0.35);
             }
 
             .liquid-dock.dragging .liquid-lens {
+              transition: box-shadow 0.2s ease !important;
               box-shadow:
                 inset 0 2px 4px rgba(255, 255, 255, 0.85),
                 inset 4px 0 7px rgba(56, 189, 248, 0.75),
@@ -677,7 +649,7 @@ jobs:
 
             .dock-item {
               position: relative;
-              z-index: 3;
+              z-index: 2;
               background: transparent;
               border: none;
               height: 100%;
@@ -689,7 +661,8 @@ jobs:
               color: rgba(248, 250, 252, 0.72);
               cursor: pointer;
               padding: 0;
-              transition: color 0.2s ease, transform 0.2s ease;
+              will-change: transform;
+              transition: color 0.18s ease, transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1);
             }
             .dock-item.active {
               color: #ffffff;
@@ -851,34 +824,6 @@ jobs:
           <!-- iOS 26 Floating Liquid Glass Dock (Bisa Digeser / Swipe Lensa Tetesan Air) -->
           <div class="liquid-dock-wrap">
             <div class="liquid-dock" id="liquidDock">
-              <!-- Lapisan pembesar optik di bawah lensa -->
-              <div class="dock-magnified-layer" id="dockMagLayer">
-                <div class="dock-item-clone">
-                  <div class="dock-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
-                  </div>
-                  <span class="dock-label">Kloter</span>
-                </div>
-                <div class="dock-item-clone">
-                  <div class="dock-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                  </div>
-                  <span class="dock-label">Manual</span>
-                </div>
-                <div class="dock-item-clone">
-                  <div class="dock-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                  </div>
-                  <span class="dock-label">IMEI</span>
-                </div>
-                <div class="dock-item-clone">
-                  <div class="dock-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
-                  </div>
-                  <span class="dock-label">Arsip</span>
-                </div>
-              </div>
-
               <!-- Lensa Tetesan Air yang Mengambang & Membiaskan Cahaya -->
               <div class="liquid-lens" id="liquidLens"></div>
 
@@ -1134,34 +1079,117 @@ jobs:
           let dragMoved = false;
           let dragStartX = 0;
           let lensStartLeft = 0;
+          let currentLensLeft = 0;
+          let springAnimId = null;
+
+          function updateDockMagnification(lensLeftPx, slotW, stretchX = 1) {
+            const dock = document.getElementById('liquidDock');
+            if (!dock) return;
+            const effectiveW = slotW * stretchX;
+            const lensCenter = lensLeftPx + (effectiveW / 2);
+            const lensRadius = effectiveW * 0.56;
+            const items = dock.querySelectorAll('.dock-item');
+
+            items.forEach((btn, i) => {
+              const itemCenter = (i + 0.5) * slotW;
+              const dist = Math.abs(lensCenter - itemCenter);
+              if (dist < lensRadius) {
+                const closeness = 1 - (dist / lensRadius);
+                const magScale = 1 + (closeness * 0.18);
+                const liftY = -closeness * 2.5;
+                btn.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${magScale.toFixed(3)})`;
+                btn.style.color = '#ffffff';
+                btn.style.textShadow = `
+                  ${(-closeness * 1.4).toFixed(2)}px 0 1.5px rgba(56, 189, 248, ${(closeness * 0.85).toFixed(2)}),
+                  ${(closeness * 1.4).toFixed(2)}px 0 1.5px rgba(244, 114, 182, ${(closeness * 0.85).toFixed(2)}),
+                  0 0 ${(closeness * 10).toFixed(1)}px rgba(255, 255, 255, ${(closeness * 0.45).toFixed(2)})
+                `;
+              } else {
+                btn.style.transform = 'translate3d(0, 0px, 0) scale(1)';
+                btn.style.color = btn.classList.contains('active') ? '#ffffff' : 'rgba(248, 250, 252, 0.72)';
+                btn.style.textShadow = 'none';
+              }
+            });
+          }
 
           function positionLiquidLens(idx, stretchX = 1, stretchY = 1, customLeftPx = null) {
             const dock = document.getElementById('liquidDock');
             const lens = document.getElementById('liquidLens');
-            const mag = document.getElementById('dockMagLayer');
-            if (!dock || !lens || !mag) return;
+            if (!dock || !lens) return;
 
             const innerW = dock.clientWidth - 8;
             const slotW = innerW / 4;
             const leftPx = customLeftPx !== null ? customLeftPx : (idx * slotW);
+            currentLensLeft = leftPx;
 
-            lens.style.transform = `translate3d(${leftPx}px, 0px, 0px) scale(${stretchX}, ${stretchY})`;
+            dock.style.setProperty('--lens-w', `${slotW.toFixed(2)}px`);
+            dock.style.setProperty('--lens-x', `${leftPx.toFixed(2)}px`);
+            dock.style.setProperty('--lens-sx', `${stretchX.toFixed(3)}`);
+            dock.style.setProperty('--lens-sy', `${stretchY.toFixed(3)}`);
+            lens.style.transform = `translate3d(${leftPx.toFixed(2)}px, 0px, 0px) scale(${stretchX.toFixed(3)}, ${stretchY.toFixed(3)})`;
 
-            const leftPct = Math.max(0, Math.min(75, (leftPx / innerW) * 100));
-            const rightPct = Math.max(0, Math.min(75, 100 - leftPct - 25));
-            const clipStr = `inset(0px ${rightPct.toFixed(2)}% 0px ${leftPct.toFixed(2)}% round 999px)`;
-            mag.style.clipPath = clipStr;
-            mag.style.webkitClipPath = clipStr;
+            updateDockMagnification(leftPx, slotW, stretchX);
+          }
+
+          function animateLensToSlot(targetIdx, initialVelocity = 0) {
+            const dock = document.getElementById('liquidDock');
+            if (!dock) return;
+            if (springAnimId) cancelAnimationFrame(springAnimId);
+
+            const innerW = dock.clientWidth - 8;
+            const slotW = innerW / 4;
+            const targetLeft = targetIdx * slotW;
+            let pos = currentLensLeft;
+            let vel = initialVelocity;
+            const stiffness = 260;
+            const damping = 20;
+            let lastTime = performance.now();
+
+            const step = (now) => {
+              const dt = Math.min(0.032, (now - lastTime) / 1000);
+              lastTime = now;
+
+              const force = (targetLeft - pos) * stiffness - vel * damping;
+              vel += force * dt;
+              pos += vel * dt;
+
+              const speed = Math.abs(vel);
+              const squish = Math.min(0.16, speed * 0.00018);
+              const sx = 1 + squish;
+              const sy = 1 - (squish * 0.35);
+
+              positionLiquidLens(targetIdx, sx, sy, pos);
+
+              if (Math.abs(targetLeft - pos) < 0.35 && Math.abs(vel) < 2) {
+                positionLiquidLens(targetIdx, 1, 1, targetLeft);
+                springAnimId = null;
+                return;
+              }
+              springAnimId = requestAnimationFrame(step);
+            };
+            springAnimId = requestAnimationFrame(step);
           }
 
           function initLiquidDockGesture() {
             const dock = document.getElementById('liquidDock');
             if (!dock) return;
 
+            let lastMoveX = 0;
+            let lastMoveTime = 0;
+            let lastVel = 0;
+
             const onPointerDown = (clientX) => {
+              if (springAnimId) {
+                cancelAnimationFrame(springAnimId);
+                springAnimId = null;
+              }
               isDraggingLens = true;
               dragMoved = false;
               dragStartX = clientX;
+              lastMoveX = clientX;
+              lastMoveTime = performance.now();
+              lastVel = 0;
+
               const innerW = dock.clientWidth - 8;
               const currentIdx = Math.max(0, TAB_ORDER.indexOf(state.tab));
               lensStartLeft = currentIdx * (innerW / 4);
@@ -1171,13 +1199,21 @@ jobs:
 
             const onPointerMove = (clientX) => {
               if (!isDraggingLens) return;
+              const now = performance.now();
+              const dt = Math.max(8, now - lastMoveTime);
+              const instVel = ((clientX - lastMoveX) / dt) * 1000;
+              lastVel = lastVel * 0.5 + instVel * 0.5;
+              lastMoveX = clientX;
+              lastMoveTime = now;
+
               const dx = clientX - dragStartX;
               if (Math.abs(dx) > 5) dragMoved = true;
+
               const innerW = dock.clientWidth - 8;
               const slotW = innerW / 4;
               const maxLeft = innerW - slotW;
               const nextLeft = Math.max(0, Math.min(maxLeft, lensStartLeft + dx));
-              const velocitySquish = Math.min(0.18, Math.abs(dx) * 0.0012);
+              const velocitySquish = Math.min(0.18, Math.abs(lastVel) * 0.00014);
               positionLiquidLens(0, 1.12 + velocitySquish, 1.15 - (velocitySquish * 0.4), nextLeft);
             };
 
@@ -1189,7 +1225,7 @@ jobs:
               const relX = Math.max(0, Math.min(rect.width - 1, clientX - rect.left));
               const targetIdx = Math.floor((relX / rect.width) * 4);
               const targetTab = TAB_ORDER[targetIdx] || 'aktif';
-              setTab(targetTab, true);
+              setTab(targetTab, true, lastVel);
             };
 
             dock.addEventListener('touchstart', e => {
@@ -1212,7 +1248,7 @@ jobs:
 
           function onDockTap(idx, tabName) {
             if (dragMoved) return;
-            setTab(tabName, true);
+            setTab(tabName, true, 0);
           }
 
           function postNative(handler, payload) {
@@ -1297,15 +1333,15 @@ jobs:
             openReportModal();
           }
 
-          function setTab(t, withBounce = false) {
+          function setTab(t, withBounce = false, velocity = 0) {
             state.tab = t;
             const idx = Math.max(0, TAB_ORDER.indexOf(t));
             document.querySelectorAll('.liquid-dock .dock-item').forEach(b => {
               b.classList.toggle('active', b.dataset.tab === t);
             });
             if (withBounce) {
-              positionLiquidLens(idx, 1.14, 1.18);
-              setTimeout(() => positionLiquidLens(idx, 1, 1), 170);
+              const kickVel = velocity !== 0 ? velocity : ((idx - 1.5) * 420);
+              animateLensToSlot(idx, kickVel);
             } else {
               positionLiquidLens(idx, 1, 1);
             }
@@ -2071,9 +2107,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>14</string>
+            <string>16</string>
             <key>CFBundleShortVersionString</key>
-            <string>3.1</string>
+            <string>3.3</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -2108,22 +2144,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v3.1-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v3.3-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v3.1-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v3.3-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v3.1-LiquidGlass
-          path: build/iBaaLSales-v3.1-LiquidGlass.ipa
+          name: iBaaLSales-v3.3-LiquidGlass
+          path: build/iBaaLSales-v3.3-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.1-${{ github.run_number }}
-          name: iBaaL Sales v3.1 iOS 26 Liquid Glass Dock (Build #${{ github.run_number }})
+          tag_name: v3.3-${{ github.run_number }}
+          name: iBaaL Sales v3.3 Clear iOS 26 Liquid Glass (Build #${{ github.run_number }})
           body: "Build v3.1: Floating Liquid Glass Bottom Dock dengan lensa tetesan air interaktif (bisa digeser/swipe), pembiasan pelangi RGB di tepi kaca, serta efek pembesaran ikon/teks di bawah lensa."
-          files: build/iBaaLSales-v3.1-LiquidGlass.ipa
+          files: build/iBaaLSales-v3.3-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
