@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v3.5 Crystal Clear iOS 26 Glass (Ubuntu)
+name: Build iBaaL Sales v3.6 Apple News Liquid Glass Dock (Ubuntu)
 
 on:
   push:
@@ -595,12 +595,12 @@ jobs:
             }
 
             /* =====================================================================
-               iOS 26 LIQUID GLASS FLOATING DOCK + WATER DROPLET REFRACTION LENS
+               iOS 26 APPLE NEWS STYLE FLOATING GLASS DOCK + SOFT LENS PILL
                ===================================================================== */
             .liquid-dock-wrap {
               position: fixed;
-              left: 14px;
-              right: 14px;
+              left: 16px;
+              right: 16px;
               bottom: calc(var(--sab) + 8px);
               z-index: 40;
               pointer-events: none;
@@ -613,73 +613,65 @@ jobs:
               --lens-w: 88px;
               --lens-sx: 1;
               --lens-sy: 1;
-              --lens-cx: 44px;
               pointer-events: auto;
               position: relative;
               width: 100%;
-              max-width: 430px;
+              max-width: 420px;
               height: 62px;
               border-radius: 999px;
-              padding: 4px;
+              padding: 5px;
               display: grid;
               grid-template-columns: repeat(4, 1fr);
               align-items: center;
-              background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
-              backdrop-filter: blur(16px) brightness(1.1) saturate(190%);
-              -webkit-backdrop-filter: blur(16px) brightness(1.1) saturate(190%);
-              border-top: 1px solid rgba(255, 255, 255, 0.52);
-              border-left: 1px solid rgba(255, 255, 255, 0.22);
-              border-right: 1px solid rgba(255, 255, 255, 0.22);
+              background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+              backdrop-filter: blur(22px) brightness(1.08) saturate(180%);
+              -webkit-backdrop-filter: blur(22px) brightness(1.08) saturate(180%);
+              border-top: 1px solid rgba(255, 255, 255, 0.48);
+              border-left: 1px solid rgba(255, 255, 255, 0.18);
+              border-right: 1px solid rgba(255, 255, 255, 0.18);
               border-bottom: 1px solid rgba(255, 255, 255, 0.14);
               box-shadow:
-                0 16px 36px rgba(0, 0, 0, 0.48),
-                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
-                inset 0 -1px 3px rgba(255, 255, 255, 0.10);
+                0 14px 32px rgba(0, 0, 0, 0.42),
+                inset 0 1px 1px rgba(255, 255, 255, 0.36);
               user-select: none;
               touch-action: none;
             }
 
+            /* Kapsul kaca bening lembut di belakang tab aktif (tanpa border tebal mencolok) */
             .liquid-lens {
               position: absolute;
-              top: 4px;
-              bottom: 4px;
-              left: 4px;
+              top: 5px;
+              bottom: 5px;
+              left: 5px;
               width: var(--lens-w);
               border-radius: 999px;
               pointer-events: none;
-              z-index: 3;
+              z-index: 1;
               will-change: transform, width;
               transform: translate3d(var(--lens-x), 0px, 0px) scale(var(--lens-sx), var(--lens-sy));
               transition:
-                transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
-                width 0.36s cubic-bezier(0.22, 1.35, 0.36, 1),
-                box-shadow 0.25s ease;
+                transform 0.38s cubic-bezier(0.22, 1.25, 0.36, 1),
+                width 0.32s cubic-bezier(0.22, 1.25, 0.36, 1),
+                background 0.25s ease;
               background: linear-gradient(
                 180deg,
-                rgba(255, 255, 255, 0.22) 0%,
-                rgba(255, 255, 255, 0.04) 55%,
-                rgba(255, 255, 255, 0.11) 100%
+                rgba(255, 255, 255, 0.20) 0%,
+                rgba(255, 255, 255, 0.07) 100%
               );
-              backdrop-filter: blur(0.5px) brightness(1.22) contrast(1.08) saturate(145%);
-              -webkit-backdrop-filter: blur(0.5px) brightness(1.22) contrast(1.08) saturate(145%);
-              border: 1px solid rgba(255, 255, 255, 0.68);
+              border-top: 1px solid rgba(255, 255, 255, 0.42);
+              border-bottom: 1px solid rgba(255, 255, 255, 0.12);
               box-shadow:
-                inset 0 2px 2.5px rgba(255, 255, 255, 0.78),
-                inset 2px 0 4px rgba(56, 189, 248, 0.38),
-                inset -2px 0 4px rgba(244, 114, 182, 0.38),
-                inset 0 -2px 4px rgba(255, 255, 255, 0.25),
-                0 6px 18px rgba(0, 0, 0, 0.35);
+                0 4px 12px rgba(0, 0, 0, 0.22),
+                inset 0 1px 1px rgba(255, 255, 255, 0.38);
             }
 
             .liquid-dock.dragging .liquid-lens {
-              transition: box-shadow 0.2s ease !important;
-              box-shadow:
-                inset 0 2px 4px rgba(255, 255, 255, 0.85),
-                inset 4px 0 7px rgba(56, 189, 248, 0.75),
-                inset -4px 0 7px rgba(244, 114, 182, 0.75),
-                inset 0 -3px 8px rgba(250, 204, 21, 0.5),
-                0 12px 26px rgba(0, 0, 0, 0.6),
-                0 0 20px rgba(92, 225, 230, 0.35);
+              transition: none !important;
+              background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.26) 0%,
+                rgba(255, 255, 255, 0.10) 100%
+              );
             }
 
             .dock-item {
@@ -692,12 +684,12 @@ jobs:
               flex-direction: column;
               align-items: center;
               justify-content: center;
-              gap: 2px;
-              color: rgba(248, 250, 252, 0.72);
+              gap: 3px;
+              color: rgba(248, 250, 252, 0.68);
               cursor: pointer;
               padding: 0;
               will-change: transform;
-              transition: color 0.18s ease, transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1);
+              transition: color 0.18s ease, transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
             }
             .dock-item.active {
               color: #ffffff;
@@ -711,14 +703,14 @@ jobs:
               justify-content: center;
             }
             .dock-label {
-              font-size: 10px;
-              letter-spacing: 0.2px;
+              font-size: 10.5px;
+              letter-spacing: 0.15px;
               line-height: 1.1;
             }
             .dock-badge {
               position: absolute;
-              top: -4px;
-              right: -10px;
+              top: -5px;
+              right: -12px;
               min-width: 16px;
               height: 16px;
               padding: 0 4px;
@@ -729,8 +721,8 @@ jobs:
               display: inline-flex;
               align-items: center;
               justify-content: center;
-              box-shadow: 0 2px 6px rgba(236, 72, 153, 0.55);
-              border: 1px solid rgba(255, 255, 255, 0.5);
+              box-shadow: 0 2px 6px rgba(236, 72, 153, 0.45);
+              border: 1px solid rgba(255, 255, 255, 0.45);
             }
 
             /* Modal Anti-Horizontal Scroll & iOS 26 Clear Glass Sheet */
@@ -1173,7 +1165,7 @@ jobs:
             if (!dock) return;
             const effectiveW = slotW * stretchX;
             const lensCenter = lensLeftPx + (effectiveW / 2);
-            const lensRadius = effectiveW * 0.56;
+            const lensRadius = effectiveW * 0.52;
             const items = dock.querySelectorAll('.dock-item');
 
             items.forEach((btn, i) => {
@@ -1181,18 +1173,13 @@ jobs:
               const dist = Math.abs(lensCenter - itemCenter);
               if (dist < lensRadius) {
                 const closeness = 1 - (dist / lensRadius);
-                const magScale = 1 + (closeness * 0.18);
-                const liftY = -closeness * 2.5;
-                btn.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${magScale.toFixed(3)})`;
+                const magScale = 1 + (closeness * 0.08);
+                btn.style.transform = `translate3d(0, 0px, 0) scale(${magScale.toFixed(3)})`;
                 btn.style.color = '#ffffff';
-                btn.style.textShadow = `
-                  ${(-closeness * 1.4).toFixed(2)}px 0 1.5px rgba(56, 189, 248, ${(closeness * 0.85).toFixed(2)}),
-                  ${(closeness * 1.4).toFixed(2)}px 0 1.5px rgba(244, 114, 182, ${(closeness * 0.85).toFixed(2)}),
-                  0 0 ${(closeness * 10).toFixed(1)}px rgba(255, 255, 255, ${(closeness * 0.45).toFixed(2)})
-                `;
+                btn.style.textShadow = 'none';
               } else {
                 btn.style.transform = 'translate3d(0, 0px, 0) scale(1)';
-                btn.style.color = btn.classList.contains('active') ? '#ffffff' : 'rgba(248, 250, 252, 0.72)';
+                btn.style.color = btn.classList.contains('active') ? '#ffffff' : 'rgba(248, 250, 252, 0.68)';
                 btn.style.textShadow = 'none';
               }
             });
@@ -2208,9 +2195,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>18</string>
+            <string>19</string>
             <key>CFBundleShortVersionString</key>
-            <string>3.5</string>
+            <string>3.6</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -2245,22 +2232,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v3.5-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v3.6-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v3.5-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v3.6-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v3.5-LiquidGlass
-          path: build/iBaaLSales-v3.5-LiquidGlass.ipa
+          name: iBaaLSales-v3.6-LiquidGlass
+          path: build/iBaaLSales-v3.6-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.5-${{ github.run_number }}
-          name: iBaaL Sales v3.5 Crystal Clear iOS 26 Glass (Build #${{ github.run_number }})
+          tag_name: v3.6-${{ github.run_number }}
+          name: iBaaL Sales v3.6 Apple News Liquid Glass Dock (Build #${{ github.run_number }})
           body: "Build v3.4: Seluruh kartu, kapsul kloter, tombol, kolom input, dan modal mendapat efek iOS 26 Clear Liquid Glass serta respons sentuhan/geser lensa bening."
-          files: build/iBaaLSales-v3.5-LiquidGlass.ipa
+          files: build/iBaaLSales-v3.6-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
