@@ -1,4 +1,4 @@
-name: Build iBaaL Sales v3.3 Clear iOS 26 Liquid Glass (Ubuntu)
+name: Build iBaaL Sales v3.4 Full iOS 26 Liquid Glass UI (Ubuntu)
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           cd ~/ios-toolchain
           git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
 
-      - name: Generate Native iOS Wrapper & iOS 26 Liquid Glass UI v3.1
+      - name: Generate Native iOS Wrapper & Full iOS 26 Liquid Glass UI v3.4
         run: |
           mkdir -p src build/Payload/iBaaLSales.app
 
@@ -233,9 +233,9 @@ jobs:
               --bg: #070912;
               --glass-bg: linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0.09) 100%);
               --glass-pill: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.05) 100%);
-              --rim-top: rgba(255,255,255,0.52);
-              --rim-side: rgba(255,255,255,0.20);
-              --rim-bottom: rgba(255,255,255,0.12);
+              --rim-top: rgba(255,255,255,0.56);
+              --rim-side: rgba(255,255,255,0.22);
+              --rim-bottom: rgba(255,255,255,0.14);
               --cyan: #5ce1e6;
               --blue: #38bdf8;
               --green: #4ade80;
@@ -307,7 +307,9 @@ jobs:
             }
             .scroll-area::-webkit-scrollbar { display: none; }
 
+            /* Elemen kaca bening (Liquid Glass) dengan pantulan atas & tepi optik */
             .liquid-glass {
+              position: relative;
               background: var(--glass-bg);
               backdrop-filter: blur(12px) brightness(1.08) saturate(175%);
               -webkit-backdrop-filter: blur(12px) brightness(1.08) saturate(175%);
@@ -317,8 +319,35 @@ jobs:
               border-bottom: 1px solid var(--rim-bottom);
               box-shadow:
                 0 12px 30px rgba(0, 0, 0, 0.36),
-                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.36),
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
                 inset 0 -1px 2px rgba(255, 255, 255, 0.08);
+            }
+
+            /* Lensa kaca bening interaktif yang bisa disentuh/digeser di elemen mana pun */
+            .glass-interactive {
+              transition:
+                transform 0.36s cubic-bezier(0.22, 1.35, 0.36, 1),
+                box-shadow 0.24s ease,
+                border-color 0.24s ease,
+                background 0.24s ease;
+              will-change: transform;
+            }
+
+            .glass-interactive.lens-active {
+              border-color: rgba(255, 255, 255, 0.72) !important;
+              background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.24) 0%,
+                rgba(255, 255, 255, 0.06) 52%,
+                rgba(92, 225, 230, 0.12) 85%,
+                rgba(244, 114, 182, 0.16) 100%
+              ) !important;
+              box-shadow:
+                0 14px 34px rgba(0, 0, 0, 0.48),
+                inset 0 2px 3px rgba(255, 255, 255, 0.78),
+                inset 2.5px 0 5px rgba(56, 189, 248, 0.45),
+                inset -2.5px 0 5px rgba(244, 114, 182, 0.45),
+                0 0 16px rgba(92, 225, 230, 0.22) !important;
             }
 
             .header {
@@ -351,20 +380,25 @@ jobs:
               border-radius: 50%;
               border: 1px solid var(--rim-top);
               background: var(--glass-pill);
-              backdrop-filter: blur(18px);
-              -webkit-backdrop-filter: blur(18px);
+              backdrop-filter: blur(16px);
+              -webkit-backdrop-filter: blur(16px);
               color: var(--text);
               font-size: 14px;
               display: inline-flex;
               align-items: center;
               justify-content: center;
               cursor: pointer;
-              box-shadow: 0 6px 16px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.35);
+              box-shadow: 0 6px 16px rgba(0,0,0,0.32), inset 0 1.5px 1px rgba(255,255,255,0.45);
             }
             .glass-circle.accent {
-              background: linear-gradient(145deg, #7dd3fc, #38bdf8);
+              background: linear-gradient(145deg, rgba(125,211,252,0.88), rgba(56,189,248,0.78));
               color: #041019;
-              border-color: rgba(255,255,255,0.65);
+              border-color: rgba(255,255,255,0.78);
+              box-shadow:
+                0 8px 20px rgba(56, 189, 248, 0.35),
+                inset 0 2px 2px rgba(255, 255, 255, 0.8),
+                inset 2px 0 4px rgba(255, 255, 255, 0.35),
+                inset -2px 0 4px rgba(244, 114, 182, 0.35);
             }
 
             .search-box {
@@ -395,25 +429,25 @@ jobs:
             }
 
             .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
-            .divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent); margin: 8px 0; }
+            .divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent); margin: 8px 0; }
 
             .pill-btn {
               border-radius: 999px;
               padding: 6px 11px;
               font-size: 11px;
               cursor: pointer;
-              border: 1px solid rgba(255,255,255,0.28);
-              box-shadow: 0 4px 12px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.4);
+              border: 1px solid rgba(255,255,255,0.36);
+              box-shadow: 0 4px 12px rgba(0,0,0,0.28), inset 0 1.5px 1px rgba(255,255,255,0.5);
               display: inline-flex;
               align-items: center;
               justify-content: center;
               gap: 4px;
               flex-shrink: 0;
             }
-            .pill-green { background: linear-gradient(145deg, #86efac, #4ade80); color: #052e16; border-color: rgba(255,255,255,0.65); }
-            .pill-cyan { background: linear-gradient(145deg, #bae6fd, #38bdf8); color: #082f49; border-color: rgba(255,255,255,0.65); }
-            .pill-purple { background: linear-gradient(145deg, #ddd6fe, #a78bfa); color: #1e1b4b; border-color: rgba(255,255,255,0.65); }
-            .pill-ghost { background: var(--glass-pill); color: var(--text); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+            .pill-green { background: linear-gradient(145deg, rgba(134,239,172,0.9), rgba(74,222,128,0.82)); color: #052e16; border-color: rgba(255,255,255,0.72); }
+            .pill-cyan { background: linear-gradient(145deg, rgba(186,230,253,0.9), rgba(56,189,248,0.82)); color: #082f49; border-color: rgba(255,255,255,0.72); }
+            .pill-purple { background: linear-gradient(145deg, rgba(221,214,254,0.88), rgba(167,139,250,0.78)); color: #1e1b4b; border-color: rgba(255,255,255,0.72); }
+            .pill-ghost { background: var(--glass-pill); color: var(--text); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
             .kloter-capsule {
               border-radius: 999px;
@@ -460,7 +494,7 @@ jobs:
               padding: 9px 12px;
               margin-bottom: 8px;
               background: rgba(255,255,255,0.04);
-              border: 1px solid rgba(255,255,255,0.1);
+              border: 1px solid rgba(255,255,255,0.14);
             }
             .progress-bg {
               width: 100%;
@@ -490,7 +524,7 @@ jobs:
               border-radius: 8px;
               font-size: 12px;
               cursor: pointer;
-              border: 1px solid rgba(255,255,255,0.25);
+              border: 1px solid rgba(255,255,255,0.28);
             }
             .buyer-pill.wa { background: rgba(74, 222, 128, 0.22); color: #86efac; }
             .buyer-pill.tg { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
@@ -503,14 +537,14 @@ jobs:
               border-radius: 7px;
               background: rgba(255,255,255,0.08);
               color: var(--muted);
-              border: 1px solid rgba(255,255,255,0.12);
+              border: 1px solid rgba(255,255,255,0.14);
             }
             .edit-pencil-btn {
               width: 26px;
               height: 26px;
               border-radius: 50%;
               background: rgba(255,255,255,0.12);
-              border: 1px solid rgba(255,255,255,0.2);
+              border: 1px solid rgba(255,255,255,0.24);
               color: var(--text);
               font-size: 11px;
               display: inline-flex;
@@ -523,7 +557,7 @@ jobs:
               padding: 4px 9px;
               font-size: 10.5px;
               cursor: pointer;
-              border: 1px solid rgba(255,255,255,0.2);
+              border: 1px solid rgba(255,255,255,0.25);
               display: inline-flex;
               align-items: center;
               gap: 4px;
@@ -532,8 +566,8 @@ jobs:
             .nota-chip.dc { background: rgba(96, 165, 250, 0.24); color: #dbeafe; }
 
             .udid-box {
-              background: rgba(0, 0, 0, 0.32);
-              border: 1px solid rgba(255, 255, 255, 0.08);
+              background: rgba(0, 0, 0, 0.28);
+              border: 1px solid rgba(255, 255, 255, 0.12);
               border-radius: 10px;
               padding: 6px 9px;
               margin: 6px 0;
@@ -603,7 +637,6 @@ jobs:
               touch-action: none;
             }
 
-            /* Lensa Tetesan Air Bening (Clear Optical Glass) dengan Kilau Tepi iOS 26 */
             .liquid-lens {
               position: absolute;
               top: 4px;
@@ -698,16 +731,16 @@ jobs:
               border: 1px solid rgba(255, 255, 255, 0.5);
             }
 
-            /* Modal Anti-Horizontal Scroll & Compact 1 Halaman */
+            /* Modal Anti-Horizontal Scroll & iOS 26 Clear Glass Sheet */
             .modal-backdrop {
               position: fixed;
               inset: 0;
               width: 100vw;
               max-width: 100%;
               overflow-x: hidden;
-              background: rgba(3, 5, 10, 0.78);
-              backdrop-filter: blur(10px);
-              -webkit-backdrop-filter: blur(10px);
+              background: rgba(3, 5, 10, 0.52);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
               display: none;
               align-items: flex-end;
               z-index: 60;
@@ -720,21 +753,27 @@ jobs:
               overflow-y: auto;
               overflow-x: hidden !important;
               -webkit-overflow-scrolling: touch;
-              background: linear-gradient(180deg, rgba(26,33,48,0.95) 0%, rgba(13,17,26,0.98) 100%);
-              backdrop-filter: blur(34px) saturate(200%);
-              -webkit-backdrop-filter: blur(34px) saturate(200%);
+              background: linear-gradient(180deg, rgba(28, 36, 54, 0.72) 0%, rgba(12, 16, 28, 0.84) 100%);
+              backdrop-filter: blur(22px) brightness(1.08) saturate(190%);
+              -webkit-backdrop-filter: blur(22px) brightness(1.08) saturate(190%);
               border-top-left-radius: 26px;
               border-top-right-radius: 26px;
               padding: 14px 14px calc(var(--sab) + 20px) 14px;
-              border-top: 1px solid var(--rim-top);
+              border-top: 1px solid rgba(255, 255, 255, 0.52);
+              box-shadow:
+                0 -12px 36px rgba(0, 0, 0, 0.5),
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42);
             }
             .field { margin-bottom: 8px; width: 100%; }
             .field label { display: block; font-size: 9.5px; color: var(--cyan); margin-bottom: 3px; letter-spacing: 0.4px; text-transform: uppercase; }
             .field input, .field select, .field textarea {
               width: 100%;
               min-width: 0;
-              background: rgba(255,255,255,0.08);
-              border: 1px solid rgba(255,255,255,0.18);
+              background: rgba(255,255,255,0.09);
+              backdrop-filter: blur(10px);
+              -webkit-backdrop-filter: blur(10px);
+              border: 1px solid rgba(255,255,255,0.22);
+              box-shadow: inset 0 1px 1px rgba(255,255,255,0.2);
               border-radius: 12px;
               padding: 9px 11px;
               color: var(--text);
@@ -758,9 +797,12 @@ jobs:
               bottom: calc(var(--sab) + 82px);
               left: 50%;
               transform: translateX(-50%);
-              background: linear-gradient(145deg, #e0f2fe, #5ce1e6);
+              background: linear-gradient(145deg, rgba(224,242,254,0.92), rgba(92,225,230,0.88));
+              backdrop-filter: blur(14px);
+              -webkit-backdrop-filter: blur(14px);
               color: #04131c;
-              border: 1px solid #fff;
+              border: 1px solid rgba(255,255,255,0.85);
+              box-shadow: 0 10px 26px rgba(0,0,0,0.38), inset 0 1px 1px #ffffff;
               font-size: 12px;
               padding: 9px 16px;
               border-radius: 999px;
@@ -776,8 +818,8 @@ jobs:
 
           <div class="app-shell">
             <div class="top-zone">
-              <div class="header liquid-glass">
-                <button class="glass-circle" onclick="openMenuModal()" aria-label="Menu">
+              <div class="header liquid-glass glass-interactive">
+                <button class="glass-circle glass-interactive" onclick="openMenuModal()" aria-label="Menu">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="5" cy="12" r="2.2"></circle>
                     <circle cx="12" cy="12" r="2.2"></circle>
@@ -788,22 +830,22 @@ jobs:
                   <h1>i B a a L  C E R T  S T O R E</h1>
                 </div>
                 <div style="display:flex;gap:6px;">
-                  <button class="glass-circle" id="eyeBtn" onclick="toggleHide()">👁️</button>
-                  <button class="glass-circle accent" onclick="openSaleModal()">+</button>
+                  <button class="glass-circle glass-interactive" id="eyeBtn" onclick="toggleHide()">👁️</button>
+                  <button class="glass-circle accent glass-interactive" onclick="openSaleModal()">+</button>
                 </div>
               </div>
             </div>
 
             <div class="scroll-area" id="scrollArea">
-              <input class="search-box liquid-glass" id="searchInput" placeholder="Cari nama, UDID, Manual, IMEI..." oninput="render()">
+              <input class="search-box liquid-glass glass-interactive" id="searchInput" placeholder="Cari nama, UDID, Manual, IMEI..." oninput="render()">
 
-              <div class="summary-card liquid-glass">
+              <div class="summary-card liquid-glass glass-interactive">
                 <div class="row-between">
                   <div>
                     <div style="font-size:10px;color:var(--muted);letter-spacing:0.5px;">LABA BERSIH AKTIF</div>
                     <div class="profit-big" id="totalProfitText">Rp0</div>
                   </div>
-                  <button class="pill-btn pill-green" onclick="openReportModal()">📊 Laba & Arsip</button>
+                  <button class="pill-btn pill-green glass-interactive" onclick="openReportModal()">📊 Laba & Arsip</button>
                 </div>
                 <div class="divider"></div>
                 <div class="row-between">
@@ -814,7 +856,7 @@ jobs:
 
               <div class="row-between" style="margin-bottom:8px;padding:0 2px;">
                 <span style="font-size:11px;color:var(--cyan);" id="sectionHeaderTitle">DAFTAR KLOTER AKTIF</span>
-                <button class="pill-btn pill-ghost" style="color:var(--cyan);" onclick="openKloterModal()">+ Kloter Baru</button>
+                <button class="pill-btn pill-ghost glass-interactive" style="color:var(--cyan);" onclick="openKloterModal()">+ Kloter Baru</button>
               </div>
 
               <div id="mainContainer"></div>
@@ -824,10 +866,8 @@ jobs:
           <!-- iOS 26 Floating Liquid Glass Dock (Bisa Digeser / Swipe Lensa Tetesan Air) -->
           <div class="liquid-dock-wrap">
             <div class="liquid-dock" id="liquidDock">
-              <!-- Lensa Tetesan Air yang Mengambang & Membiaskan Cahaya -->
               <div class="liquid-lens" id="liquidLens"></div>
 
-              <!-- Tombol Tab Interaktif -->
               <button class="dock-item active" data-tab="aktif" data-idx="0" onclick="onDockTap(0, 'aktif')">
                 <div class="dock-icon">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
@@ -866,9 +906,9 @@ jobs:
           <div class="modal-backdrop" id="saleModal">
             <div class="modal">
               <div class="row-between" style="margin-bottom:10px;">
-                <button class="pill-btn pill-ghost" onclick="closeModal('saleModal')">Batal</button>
+                <button class="pill-btn pill-ghost glass-interactive" onclick="closeModal('saleModal')">Batal</button>
                 <strong id="saleModalTitle" style="font-size:14px;">Tambah Penjualan</strong>
-                <button class="pill-btn pill-cyan" onclick="saveSale()">Simpan</button>
+                <button class="pill-btn pill-cyan glass-interactive" onclick="saveSale()">Simpan</button>
               </div>
               <input type="hidden" id="editSaleId">
 
@@ -956,7 +996,7 @@ jobs:
                 <input id="purchaseDate" type="datetime-local">
               </div>
 
-              <button class="pill-btn" id="deleteSaleBtn" style="width:100%;background:#ef4444;color:#fff;margin-top:6px;display:none;" onclick="deleteCurrentSale()">Hapus Data Pembeli</button>
+              <button class="pill-btn glass-interactive" id="deleteSaleBtn" style="width:100%;background:#ef4444;color:#fff;margin-top:6px;display:none;" onclick="deleteCurrentSale()">Hapus Data Pembeli</button>
             </div>
           </div>
 
@@ -964,9 +1004,9 @@ jobs:
           <div class="modal-backdrop" id="kloterModal">
             <div class="modal">
               <div class="row-between" style="margin-bottom:12px;">
-                <button class="pill-btn pill-ghost" onclick="closeModal('kloterModal')">Batal</button>
+                <button class="pill-btn pill-ghost glass-interactive" onclick="closeModal('kloterModal')">Batal</button>
                 <strong id="kloterModalTitle">Kloter Custom Baru</strong>
-                <button class="pill-btn pill-cyan" onclick="saveKloter()">Simpan</button>
+                <button class="pill-btn pill-cyan glass-interactive" onclick="saveKloter()">Simpan</button>
               </div>
               <input type="hidden" id="editKloterId">
               <div class="field">
@@ -996,7 +1036,7 @@ jobs:
                   <input id="kloterAdminFee" type="number" value="0">
                 </div>
               </div>
-              <button class="pill-btn" id="deleteKloterBtn" style="width:100%;background:#ef4444;color:#fff;margin-top:8px;display:none;" onclick="deleteCurrentKloter()">Hapus Kloter Ini</button>
+              <button class="pill-btn glass-interactive" id="deleteKloterBtn" style="width:100%;background:#ef4444;color:#fff;margin-top:8px;display:none;" onclick="deleteCurrentKloter()">Hapus Kloter Ini</button>
             </div>
           </div>
 
@@ -1005,7 +1045,7 @@ jobs:
             <div class="modal">
               <div class="row-between" style="margin-bottom:12px;">
                 <strong>Rekap Laba & Arsip Semua Kloter</strong>
-                <button class="pill-btn pill-cyan" onclick="closeModal('reportModal')">Tutup</button>
+                <button class="pill-btn pill-cyan glass-interactive" onclick="closeModal('reportModal')">Tutup</button>
               </div>
               <div id="reportSummaryBox" class="summary-card liquid-glass" style="margin-bottom:12px;"></div>
               <div id="reportContent"></div>
@@ -1017,7 +1057,7 @@ jobs:
             <div class="modal">
               <div class="row-between" style="margin-bottom:12px;">
                 <strong>Auto-Backup Files & Nota</strong>
-                <button class="pill-btn pill-cyan" onclick="closeModal('menuModal')">Tutup</button>
+                <button class="pill-btn pill-cyan glass-interactive" onclick="closeModal('menuModal')">Tutup</button>
               </div>
               <div class="field">
                 <label>File Backup di Aplikasi Files</label>
@@ -1025,8 +1065,8 @@ jobs:
                   Tersimpan otomatis di: <strong>On My iPhone → iBaaL Sales → iBaaLSales_AutoBackup.json</strong>
                 </div>
                 <div class="grid-2">
-                  <button class="pill-btn pill-green" style="padding:11px;" onclick="exportBackupFile()">📤 Simpan / Share .json</button>
-                  <button class="pill-btn pill-cyan" style="padding:11px;" onclick="pickBackupFile()">📂 Pilih File .json</button>
+                  <button class="pill-btn pill-green glass-interactive" style="padding:11px;" onclick="exportBackupFile()">📤 Simpan / Share .json</button>
+                  <button class="pill-btn pill-cyan glass-interactive" style="padding:11px;" onclick="pickBackupFile()">📂 Pilih File .json</button>
                 </div>
                 <input type="file" id="webFileInput" accept=".json,application/json" style="display:none;" onchange="handleWebFileSelect(event)">
               </div>
@@ -1034,14 +1074,14 @@ jobs:
               <div class="field">
                 <label>Teks Catatan Bawah Nota</label>
                 <textarea id="footerInput" rows="2"></textarea>
-                <button class="pill-btn pill-ghost" style="margin-top:6px;color:var(--cyan);" onclick="saveFooter()">Simpan Teks Nota</button>
+                <button class="pill-btn pill-ghost glass-interactive" style="margin-top:6px;color:var(--cyan);" onclick="saveFooter()">Simpan Teks Nota</button>
               </div>
               <div class="divider"></div>
               <div class="field">
                 <label>Backup / Restore Teks Manual (Opsional)</label>
-                <button class="pill-btn pill-ghost" style="width:100%;padding:9px;margin-bottom:6px;" onclick="copyBackup()">Salin JSON ke Clipboard</button>
+                <button class="pill-btn pill-ghost glass-interactive" style="width:100%;padding:9px;margin-bottom:6px;" onclick="copyBackup()">Salin JSON ke Clipboard</button>
                 <textarea id="restoreInput" rows="2" placeholder="Atau tempel teks JSON di sini..."></textarea>
-                <button class="pill-btn pill-ghost" style="width:100%;padding:9px;margin-top:6px;color:var(--cyan);" onclick="restoreBackupText()">Restore dari Teks</button>
+                <button class="pill-btn pill-ghost glass-interactive" style="width:100%;padding:9px;margin-top:6px;color:var(--cyan);" onclick="restoreBackupText()">Restore dari Teks</button>
               </div>
             </div>
           </div>
@@ -1071,6 +1111,50 @@ jobs:
             kloters: [],
             sales: []
           };
+
+          /* =====================================================================
+             UNIVERSAL iOS 26 CLEAR GLASS LENS TOUCH FEEDBACK (ALL CARDS & PILLS)
+             ===================================================================== */
+          function initUniversalGlassLens() {
+            const getGlassTarget = (el) => {
+              if (!el || !el.closest) return null;
+              return el.closest('.glass-interactive');
+            };
+
+            let activeGlassEl = null;
+            let glassStartX = 0;
+
+            document.addEventListener('touchstart', (e) => {
+              if (!e.touches || e.touches.length === 0) return;
+              const target = getGlassTarget(e.target);
+              if (!target) return;
+              activeGlassEl = target;
+              glassStartX = e.touches[0].clientX;
+              activeGlassEl.classList.add('lens-active');
+              activeGlassEl.style.transform = 'scale(1.02)';
+            }, { passive: true });
+
+            document.addEventListener('touchmove', (e) => {
+              if (!activeGlassEl || !e.touches || e.touches.length === 0) return;
+              const dx = e.touches[0].clientX - glassStartX;
+              const shiftX = Math.max(-8, Math.min(8, dx * 0.08));
+              activeGlassEl.style.transform = `translate3d(${shiftX.toFixed(1)}px, 0, 0) scale(1.025)`;
+            }, { passive: true });
+
+            const releaseGlass = () => {
+              if (!activeGlassEl) return;
+              const el = activeGlassEl;
+              activeGlassEl = null;
+              el.style.transform = 'translate3d(0, 0, 0) scale(0.985)';
+              setTimeout(() => {
+                el.style.transform = '';
+                el.classList.remove('lens-active');
+              }, 160);
+            };
+
+            document.addEventListener('touchend', releaseGlass, { passive: true });
+            document.addEventListener('touchcancel', releaseGlass, { passive: true });
+          }
 
           /* =====================================================================
              INTERACTIVE WATER DROPLET LENS CONTROLLER (DRAG + SPRING + REFRACTION)
@@ -1663,27 +1747,27 @@ jobs:
             const activeW = s.warrantyMonths > 0 && w.diffMs > 0;
             const countdownStr = s.warrantyMonths > 0 ? formatCountdownText(w.diffMs) : 'Tanpa Garansi';
 
-            return `<div class="buyer-card liquid-glass">
+            return `<div class="buyer-card liquid-glass glass-interactive">
               <div class="row-between">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span class="buyer-pill ${pillCls}" onclick="${hasContact ? `openContact('${s.id}')` : `openSaleModal('${s.id}')`}">
+                  <span class="buyer-pill ${pillCls} glass-interactive" onclick="${hasContact ? `openContact('${s.id}')` : `openSaleModal('${s.id}')`}">
                     ${platformTinySVG(s.contactPlatform, hasContact)} ${s.buyerName}${s.originNote ? ` (${s.originNote})` : ''}
                   </span>
                   <span class="kloter-tag">${kName}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <strong style="font-size:13px;color:var(--cyan);">${formatIDR(s.priceTotal)}</strong>
-                  <button class="edit-pencil-btn" onclick="openSaleModal('${s.id}')">✏️</button>
+                  <button class="edit-pencil-btn glass-interactive" onclick="openSaleModal('${s.id}')">✏️</button>
                 </div>
               </div>
 
               <div style="display:flex;gap:6px;margin-top:6px;">
-                <button class="nota-chip wa" onclick="copyNotaDirect('${s.id}', false)">Nota 📄</button>
-                <button class="nota-chip dc" onclick="copyNotaDirect('${s.id}', true)">Nota DC 💬</button>
+                <button class="nota-chip wa glass-interactive" onclick="copyNotaDirect('${s.id}', false)">Nota 📄</button>
+                <button class="nota-chip dc glass-interactive" onclick="copyNotaDirect('${s.id}', true)">Nota DC 💬</button>
                 ${!s.isPaid ? `<span style="font-size:10px;color:var(--orange);align-self:center;margin-left:auto;">Cicilan ⏳</span>` : ''}
               </div>
 
-              <div class="udid-box" onclick="copyToClipboard('${s.udidOrImei}', 'UDID/IMEI disalin!')">
+              <div class="udid-box glass-interactive" onclick="copyToClipboard('${s.udidOrImei}', 'UDID/IMEI disalin!')">
                 <div>
                   <div style="font-size:9px;color:var(--muted);">UDID / IMEI:</div>
                   <div class="udid-text">${s.udidOrImei || '-'}</div>
@@ -1734,7 +1818,7 @@ jobs:
                 const mActive = m.warrantyMonths > 0 && mw.diffMs > 0;
                 const mCountdown = m.warrantyMonths > 0 ? formatCountdownText(mw.diffMs) : 'Tanpa Garansi';
                 return `
-                <div style="background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:12px;margin-top:6px;border:1px solid rgba(255,255,255,0.1);" onclick="closeModal('reportModal');openSaleModal('${m.id}')">
+                <div class="glass-interactive" style="background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:12px;margin-top:6px;border:1px solid rgba(255,255,255,0.14);" onclick="closeModal('reportModal');openSaleModal('${m.id}')">
                   <div class="row-between">
                     <div>
                       <strong>${m.buyerName}</strong> ${m.originNote ? `<span style="color:var(--yellow);font-size:11.5px;">(${m.originNote})</span>` : ''}
@@ -1752,7 +1836,7 @@ jobs:
                 </div>`;
               }).join('') : '<div style="font-size:12px;color:var(--muted);">Belum ada pembeli</div>';
 
-              return `<div class="buyer-card liquid-glass">
+              return `<div class="buyer-card liquid-glass glass-interactive">
                 <div class="row-between" style="cursor:pointer;" onclick="toggleReportKloter('${k.id}')">
                   <div style="display:flex;align-items:center;gap:8px;">
                     <span class="chevron-circle ${isCollapsed ? '' : 'open'}">${CHEVRON_SVG}</span>
@@ -1760,7 +1844,7 @@ jobs:
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span style="font-size:12px;color:${k.closed ? 'var(--green)' : 'var(--cyan)'};">${members.length}/${k.maxSlots} ${k.closed ? '✅' : ''}</span>
-                    <button class="pill-btn pill-ghost" style="font-size:10px;padding:4px 9px;color:var(--cyan);" onclick="event.stopPropagation();closeModal('reportModal');openKloterModal('${k.id}')">Edit</button>
+                    <button class="pill-btn pill-ghost glass-interactive" style="font-size:10px;padding:4px 9px;color:var(--cyan);" onclick="event.stopPropagation();closeModal('reportModal');openKloterModal('${k.id}')">Edit</button>
                   </div>
                 </div>
                 ${isCollapsed ? '' : `
@@ -1948,7 +2032,7 @@ jobs:
 
             if (state.tab === 'aktif' && !q) {
               if (activeKloters.length === 0) {
-                container.innerHTML = `<div class="buyer-card liquid-glass" style="text-align:center;padding:24px 12px;color:var(--muted);font-size:12.5px;">Belum ada kloter aktif.<br>Ketuk <strong>+ Kloter Baru</strong> untuk mulai kloter baru.</div>`;
+                container.innerHTML = `<div class="buyer-card liquid-glass glass-interactive" style="text-align:center;padding:24px 12px;color:var(--muted);font-size:12.5px;">Belum ada kloter aktif.<br>Ketuk <strong>+ Kloter Baru</strong> untuk mulai kloter baru.</div>`;
                 return;
               }
               container.innerHTML = activeKloters.map(k => {
@@ -1959,7 +2043,7 @@ jobs:
                 const isExpanded = !!state.expandedKloters[k.id];
 
                 return `
-                  <div class="kloter-capsule liquid-glass" onclick="toggleKloterExpand('${k.id}')">
+                  <div class="kloter-capsule liquid-glass glass-interactive" onclick="toggleKloterExpand('${k.id}')">
                     <div style="display:flex;align-items:center;gap:10px;">
                       <span class="chevron-circle ${isExpanded ? 'open' : ''}">${CHEVRON_SVG}</span>
                       <div>
@@ -1969,13 +2053,13 @@ jobs:
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;" onclick="event.stopPropagation()">
                       <span style="font-size:12px;color:var(--green);margin-right:2px;">${members.length}/${k.maxSlots} Cert</span>
-                      <button class="pill-btn pill-ghost" style="padding:5px 9px;" onclick="openKloterModal('${k.id}')">⚙️</button>
-                      <button class="pill-btn pill-cyan" style="padding:5px 10px;" onclick="openSaleModal(null, 'kloter', '${k.id}')">+ Slot</button>
+                      <button class="pill-btn pill-ghost glass-interactive" style="padding:5px 9px;" onclick="openKloterModal('${k.id}')">⚙️</button>
+                      <button class="pill-btn pill-cyan glass-interactive" style="padding:5px 10px;" onclick="openSaleModal(null, 'kloter', '${k.id}')">+ Slot</button>
                     </div>
                   </div>
                   ${isExpanded ? `
                     <div class="kloter-sub-panel">
-                      <div class="kloter-meta-bar">
+                      <div class="kloter-meta-bar glass-interactive">
                         <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
                         <div class="row-between" style="font-size:11px;">
                           <span style="color:var(--orange);">Modal: ${formatIDR((k.modal||0)+(k.fee||0))}</span>
@@ -1993,7 +2077,7 @@ jobs:
 
             if (state.tab === 'arsip' && !q) {
               if (closedKloters.length === 0) {
-                container.innerHTML = `<div class="buyer-card liquid-glass" style="text-align:center;padding:20px;color:var(--muted);font-size:12px;">Belum ada kloter yang diarsipkan.</div>`;
+                container.innerHTML = `<div class="buyer-card liquid-glass glass-interactive" style="text-align:center;padding:20px;color:var(--muted);font-size:12px;">Belum ada kloter yang diarsipkan.</div>`;
                 return;
               }
               container.innerHTML = closedKloters.map(k => {
@@ -2001,7 +2085,7 @@ jobs:
                 const omset = members.reduce((a, b) => a + b.priceTotal, 0);
                 const isExpanded = !!state.expandedKloters[k.id];
                 return `
-                  <div class="kloter-capsule liquid-glass" onclick="toggleKloterExpand('${k.id}')">
+                  <div class="kloter-capsule liquid-glass glass-interactive" onclick="toggleKloterExpand('${k.id}')">
                     <div style="display:flex;align-items:center;gap:10px;">
                       <span class="chevron-circle ${isExpanded ? 'open' : ''}">${CHEVRON_SVG}</span>
                       <div>
@@ -2033,13 +2117,14 @@ jobs:
             });
 
             if (filtered.length === 0) {
-              container.innerHTML = `<div class="buyer-card liquid-glass" style="text-align:center;padding:22px 12px;color:var(--muted);font-size:12px;">Tidak ada data ditemukan.</div>`;
+              container.innerHTML = `<div class="buyer-card liquid-glass glass-interactive" style="text-align:center;padding:22px 12px;color:var(--muted);font-size:12px;">Tidak ada data ditemukan.</div>`;
               return;
             }
             container.innerHTML = filtered.map(s => renderBuyerCard(s)).join('');
           }
 
           loadState();
+          initUniversalGlassLens();
           initLiquidDockGesture();
           setTab(state.tab, false);
           window.addEventListener('resize', () => {
@@ -2107,9 +2192,9 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>iBaaL Sales</string>
             <key>CFBundleVersion</key>
-            <string>16</string>
+            <string>17</string>
             <key>CFBundleShortVersionString</key>
-            <string>3.3</string>
+            <string>3.4</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>LSRequiresIPhoneOS</key>
@@ -2144,22 +2229,22 @@ jobs:
           EOF
 
           cd build
-          zip -r iBaaLSales-v3.3-LiquidGlass.ipa Payload
+          zip -r iBaaLSales-v3.4-LiquidGlass.ipa Payload
           cd ..
-          ls -lh build/iBaaLSales-v3.3-LiquidGlass.ipa
+          ls -lh build/iBaaLSales-v3.4-LiquidGlass.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iBaaLSales-v3.3-LiquidGlass
-          path: build/iBaaLSales-v3.3-LiquidGlass.ipa
+          name: iBaaLSales-v3.4-LiquidGlass
+          path: build/iBaaLSales-v3.4-LiquidGlass.ipa
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.3-${{ github.run_number }}
-          name: iBaaL Sales v3.3 Clear iOS 26 Liquid Glass (Build #${{ github.run_number }})
-          body: "Build v3.1: Floating Liquid Glass Bottom Dock dengan lensa tetesan air interaktif (bisa digeser/swipe), pembiasan pelangi RGB di tepi kaca, serta efek pembesaran ikon/teks di bawah lensa."
-          files: build/iBaaLSales-v3.3-LiquidGlass.ipa
+          tag_name: v3.4-${{ github.run_number }}
+          name: iBaaL Sales v3.4 Full iOS 26 Liquid Glass UI (Build #${{ github.run_number }})
+          body: "Build v3.4: Seluruh kartu, kapsul kloter, tombol, kolom input, dan modal mendapat efek iOS 26 Clear Liquid Glass serta respons sentuhan/geser lensa bening."
+          files: build/iBaaLSales-v3.4-LiquidGlass.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
